@@ -201,7 +201,7 @@
           <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-rose-500/15 text-rose-500">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
           </span>
-          <h2 class="text-sm sm:text-base font-semibold">近期急需留意（5天内截止 / 开播）</h2>
+          <h2 class="text-sm sm:text-base font-semibold">近期急需留意（剩余 ≤5 天截止 / 开播）</h2>
           <span id="urgentCountBadge" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-rose-500 text-white">0</span>
         </div>
         <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
@@ -278,7 +278,7 @@
           </span>
           <span class="inline-flex items-center gap-1.5">
             <span class="w-3.5 h-2.5 rounded-sm border-2 border-amber-400 bg-amber-400/20"></span>
-            6–7天 临近截止
+            &gt;5–7天 临近截止
           </span>
           <span class="inline-flex items-center gap-1.5">
             <span class="w-2.5 h-2.5 rotate-45 bg-yellow-400 inline-block"></span>
@@ -293,7 +293,7 @@
             已标记完成
           </span>
         </div>
-        <span class="text-faint">点击任意横条或菱形查看详细奖励、时区与来源链接</span>
+        <span class="text-faint">点击任意横条或菱形查看详细奖励、北京时间截止与来源链接</span>
       </div>
     </section>
 
@@ -304,7 +304,7 @@
 
     <!-- Footer Note -->
     <footer class="text-[11px] text-faint flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-1 pb-2">
-      <span>时间基准自动读取当前系统日期并推进「今天」标记线。涉及 UTC+9 / UTC+8 / UTC-7 时区的活动已在详情中附带 PST 参考；标注「服务器时间」未指定时区的条目按对应日期显示。</span>
+      <span>所有截止时间统一换算为北京时间（UTC+8）显示，原始时区在详情中附注；「今天」标记线按北京时间推进。</span>
       <span class="flex items-center gap-2"><span id="dataSourceBadge" class="px-2 py-0.5 rounded surface-subtle text-[10px] font-medium">正在读取 events.json...</span><span>自动记忆勾选进度</span></span>
     </footer>
   </div>
@@ -354,9 +354,9 @@
             <span class="text-muted shrink-0">截止 / 直播时间</span>
             <span id="modalEnd" class="font-semibold text-right"></span>
           </div>
-          <div id="modalPstRow" class="flex justify-between gap-3 pt-2 border-t border-[var(--border-color)]">
-            <span class="text-muted shrink-0">PST (UTC-8) 参考</span>
-            <span id="modalPst" class="font-medium text-right text-amber-500 dark:text-amber-400"></span>
+          <div id="modalOrigRow" class="flex justify-between gap-3 pt-2 border-t border-[var(--border-color)]">
+            <span class="text-muted shrink-0">原始时区</span>
+            <span id="modalOrig" class="font-medium text-right text-amber-500 dark:text-amber-400"></span>
           </div>
         </div>
 
@@ -414,13 +414,54 @@
 
     const NOW = new Date();
     const TODAY_MS = NOW.getTime();
-    const TODAY_DATE_KEY = getLocalDateKey(NOW);
-    const TODAY_SHORT_MD = `${NOW.getMonth() + 1}/${NOW.getDate()}`;
-    const TODAY_TZ = getTimezoneShort(NOW);
-    const TODAY_FRACTION = (NOW.getHours() + NOW.getMinutes() / 60) / 24;
+    // All dates/times on this page are shown in Beijing time (UTC+8),
+    // regardless of the viewer's local timezone.
+    function beijingParts(dt) {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      }).formatToParts(dt);
+      const m = {};
+      parts.forEach(part => { m[part.type] = part.value; });
+      return m;
+    }
+    const BJ_NOW = beijingParts(NOW);
+    const TODAY_DATE_KEY = `${BJ_NOW.year}-${BJ_NOW.month}-${BJ_NOW.day}`;
+    const TODAY_SHORT_MD = `${Number(BJ_NOW.month)}/${Number(BJ_NOW.day)}`;
+    const TODAY_TZ = '北京时间 UTC+8';
+    const TODAY_FRACTION = (Number(BJ_NOW.hour) + Number(BJ_NOW.minute) / 60) / 24;
+
+    // Format an ISO timestamp (any offset) as Beijing time text.
+    function formatBeijing(iso) {
+      const m = beijingParts(new Date(iso));
+      return `${m.year}-${m.month}-${m.day} ${m.hour}:${m.minute}（北京时间）`;
+    }
+    // Original timezone note, e.g. "2026-12-31 04:59（UTC+9）"; null if already UTC+8.
+    function formatOriginalTz(iso) {
+      const match = /([+-])(\d{2}):(\d{2})$/.exec(iso || '');
+      if (!match) return null;
+      const offH = (match[1] === '-' ? -1 : 1) * Number(match[2]);
+      if (offH === 8 && match[3] === '00') return null;
+      const sign = offH >= 0 ? '+' : '-';
+      return `${iso.slice(0, 10)} ${iso.slice(11, 16)}（UTC${sign}${Math.abs(offH)}）`;
+    }
+    // Canonical end display: always Beijing time when an exact time exists.
+    function getEndDisplay(ev) {
+      if (ev.isOngoing) return ev.endDisplay || '进行中（至下次版本更新维护前，横条终点为示意）';
+      if (ev.endExactIso && !ev.endApprox) return formatBeijing(ev.endExactIso);
+      return ev.endDisplay || ev.end;
+    }
+    // Beijing calendar date (YYYY-MM-DD) of the exact end time, for bar drawing.
+    function getEndDateKeyBeijing(ev) {
+      if (ev.endExactIso && !ev.isOngoing) {
+        const m = beijingParts(new Date(ev.endExactIso));
+        return `${m.year}-${m.month}-${m.day}`;
+      }
+      return ev.end;
+    }
 
     // Embedded fallback data so double-clicking index.html locally works without CORS errors
-    const FALLBACK_DATA = {"_comment": "游戏活动甘特图数据源文件。以后更新活动只需修改本文件并上传至 GitHub 仓库覆盖即可。请保持合法 JSON 格式（不要添加 // 注释）。", "meta": {"title": "游戏活动甘特图看板", "subtitle": "覆盖 8 款关注游戏 · 2026年12月 至 2027年2月初 活动、卡池、直播前瞻与截止提醒", "updatedAt": "2026-12-25", "focusRange": {"start": "2026-12-18", "end": "2027-02-04", "label": "聚焦 12/18–02/04"}, "fullRange": {"start": "2026-12-01", "end": "2027-02-05", "label": "全程 12/01–02/05"}}, "typeLabels": {"all": "全部类型", "event": "活动", "banner": "卡池/招募", "login": "签到/福利", "stream": "直播/里程碑", "shop": "商店兑换"}, "fieldGuide": {"id": "唯一标识（不要重复，用于记住勾选已完成状态）", "gameId": "对应 games 数组中的 id", "type": "可选值：event / banner / login / stream / shop", "start": "开始日期 YYYY-MM-DD（甘特图横条起点）", "end": "截止日期 YYYY-MM-DD（甘特图横条终点）", "endExactIso": "可选，带时区的精确截止/开播时间 ISO 8601（用于精确计算剩余天数，如 2026-12-31T04:59:00+09:00）", "isMilestone": "可选，true 表示单点直播/里程碑（显示为菱形标记）", "isOngoing": "可选，true 表示进行中/待版本维护截止（右侧显示虚线）"}, "games": [{"id": "zzz", "name": "绝区零", "version": "3.4 版本", "color": "#f97316", "softBg": "rgba(249, 115, 22, 0.16)", "sourceUrl": "https://store.steampowered.com/news/app/4162040/view/667252863011917055?l=schinese", "sourceLabel": "Steam 3.4 版本公告"}, {"id": "gfl2", "name": "少女前线2：追放", "version": "国际/台服", "color": "#06b6d4", "softBg": "rgba(6, 182, 212, 0.16)", "sourceUrl": "https://steamcommunity.com/app/3308670/?l=tchinese&curator_clanid=4777282&utm_source=SteamDB", "sourceLabel": "Steam 社区动态"}, {"id": "nikke", "name": "胜利女神：妮姬", "version": "国际服", "color": "#f43f5e", "softBg": "rgba(244, 63, 94, 0.16)", "sourceUrl": null}, {"id": "bd2", "name": "棕色尘埃2", "version": "3.5 周年", "color": "#a855f7", "softBg": "rgba(168, 85, 247, 0.16)", "sourceUrl": null}, {"id": "endfield", "name": "明日方舟：终末地", "version": "周年 & 2.0", "color": "#eab308", "softBg": "rgba(234, 179, 8, 0.18)", "sourceUrl": null}, {"id": "hsr", "name": "崩坏：星穹铁道", "version": "4.8 联动版", "color": "#6366f1", "softBg": "rgba(99, 102, 241, 0.16)", "sourceUrl": null}, {"id": "wuwa", "name": "鸣潮", "version": "4.0 版本", "color": "#10b981", "softBg": "rgba(16, 185, 129, 0.16)", "sourceUrl": null}, {"id": "azur", "name": "碧蓝航线", "version": "国际服", "color": "#38bdf8", "softBg": "rgba(56, 189, 248, 0.16)", "sourceUrl": null}], "events": [{"id": "zzz-comp-300", "gameId": "zzz", "title": "300 菲林修复补偿领取截止", "type": "login", "start": "2026-12-23", "startDisplay": "3.4 版本开服后（邮件发放）", "end": "2027-01-01", "endExactIso": "2027-01-01T23:59:00+08:00", "endDisplay": "2027-01-01 23:59（UTC+8）", "pstRef": "2027-01-01 07:59 PST", "rewards": ["菲林 ×300 修复补偿（注意在过期前上线邮件领取）"], "note": "属于近期 7–8 天内需顺手领完的邮件补偿。"}, {"id": "zzz-teaparty", "gameId": "zzz", "title": "「畅所欲言茶话会！」&「心意不可思议！」", "type": "event", "start": "2026-12-23", "startDisplay": "2026-12-23（版本更新后）", "end": "2027-01-04", "endExactIso": "2027-01-04T03:59:00-08:00", "endDisplay": "2027-01-04 03:59（服务器时间）", "pstRef": "按服务器时间显示", "rewards": ["版本限定活动奖励（菲林及养成材料）"], "note": "两项小活动同步截止，建议元旦假期前完成。"}, {"id": "zzz-login-7d", "gameId": "zzz", "title": "「星途赴约」7日登录", "type": "login", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-12", "endExactIso": "2027-01-12T03:59:00-08:00", "endDisplay": "2027-01-12 03:59（服务器时间）", "pstRef": "按服务器时间显示", "rewards": ["菲林 ×240", "限定配饰"], "note": "累计登录 7 天即可领满全部奖励。"}, {"id": "zzz-bangboo-10", "gameId": "zzz", "title": "「嗯呢」从天降（邦布券×10）", "type": "login", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-12", "endExactIso": "2027-01-12T03:59:00-08:00", "endDisplay": "2027-01-12 03:59（服务器时间）", "pstRef": "按服务器时间显示", "rewards": ["邦布券 ×10"], "note": "版本常规签到福利，周期充裕。"}, {"id": "zzz-soundwave", "gameId": "zzz", "title": "「满格音浪大作战」", "type": "event", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-12", "endExactIso": "2027-01-12T03:59:00-08:00", "endDisplay": "2027-01-12 03:59（服务器时间）", "pstRef": "按服务器时间显示", "rewards": ["主题活动限时奖励"], "note": "3.4 版本主要周期活动。"}, {"id": "gfl2-drill-54", "gameId": "gfl2", "title": "「扩编实练」第 54 期", "type": "event", "start": "2026-12-16", "startDisplay": "进行中（周期挑战）", "end": "2026-12-29", "endExactIso": "2026-12-29T16:59:00-08:00", "endDisplay": "2026-12-29 16:59（服务器时间）", "pstRef": "约剩 4 天，急需收尾！", "rewards": ["扩编实练周期通关奖励"], "note": "本看板最近截止的战斗关卡，请优先安排收尾。"}, {"id": "gfl2-double-drop", "gameId": "gfl2", "title": "「裂变·补给作战 / 心智勘测」双倍掉落", "type": "event", "start": "2026-12-24", "startDisplay": "2026-12-24 05:00", "end": "2026-12-30", "endExactIso": "2026-12-30T04:59:00-08:00", "endDisplay": "2026-12-30 04:59（服务器时间）", "pstRef": "约剩 5 天，急！", "rewards": ["补给作战 & 心智勘测双倍掉落"], "note": "记得每天把双倍次数刷满。"}, {"id": "gfl2-ilion-bundle", "gameId": "gfl2", "title": "「伊利昂之围·中/下篇」& 夏克里免费衣装 & 阿斯缇亚卡池", "type": "banner", "start": "2026-12-18", "startDisplay": "进行中（版本活动合集）", "end": "2026-12-30", "endExactIso": "2026-12-30T18:59:00-08:00", "endDisplay": "2026-12-30 18:59（服务器时间）", "pstRef": "约剩 5 天，急！", "rewards": ["「伊利昂之围·中/下篇」剧情奖励", "阿斯缇亚定向采购", "「默誓长穹」7日签到", "「闪耀♥一日店長！」免费夏克里衣装"], "note": "多项高价值内容同时截止，务必预留时间拿满夏克里免费衣装与签到。"}, {"id": "nikke-ny-stream", "gameId": "nikke", "title": "2027 新年特别直播「New Year Messages from the Ark」", "type": "stream", "isMilestone": true, "start": "2026-12-27", "end": "2026-12-27", "startDisplay": "2026-12-27 19:00（UTC+9）", "endExactIso": "2026-12-27T19:00:00+09:00", "endDisplay": "2026-12-27 19:00（UTC+9）", "pstRef": "2026-12-27 02:00 PST（周日凌晨）", "rewards": ["2027 新年版本前瞻情报", "直播兑换码与福利（留意时差）"], "note": "单点直播里程碑，PST 时区在周日凌晨 2 点。"}, {"id": "nikke-xmas-story", "gameId": "nikke", "title": "圣诞剧情「A.C.P.U.! HO HO HOLD IT!」", "type": "event", "start": "2026-12-03", "startDisplay": "2026-12-03", "end": "2026-12-31", "endExactIso": "2026-12-31T04:59:00+09:00", "endDisplay": "2026-12-31 04:59（UTC+9）", "pstRef": "2026-12-30 11:59 PST（约剩 5 天，急！）", "rewards": ["圣诞主题剧情关卡 & 商店兑换材料"], "note": "注意 UTC+9 截止换算为 PST 12 月 30 日中午前。"}, {"id": "nikke-kiri-banner", "gameId": "nikke", "title": "「基里：眼花鲁道夫」限时招募", "type": "banner", "start": "2026-12-10", "startDisplay": "2026-12-10", "end": "2026-12-31", "endExactIso": "2026-12-31T23:59:00+09:00", "endDisplay": "2026-12-31 23:59（UTC+9）", "pstRef": "2026-12-31 06:59 PST", "rewards": ["限时 UP 招募「基里：眼花鲁道夫」"], "note": "卡池于跨年清晨（PST）关闭，决定抽取请提前规划。"}, {"id": "nikke-creator-vote", "gameId": "nikke", "title": "4周年全球创作者大赛投票", "type": "login", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-03", "endExactIso": "2027-01-03T23:59:00+09:00", "endDisplay": "2027-01-03 23:59（UTC+9）", "pstRef": "2027-01-03 06:59 PST", "rewards": ["每日 1 张招募券（上限 2 张）"], "note": "顺手投两天票即可拿满奖励。"}, {"id": "bd2-35-wave2", "gameId": "bd2", "title": "3.5周年第二波活动（登录II/双倍火把/拼图/通行证）", "type": "event", "start": "2026-12-17", "startDisplay": "进行中", "end": "2026-12-31", "endExactIso": "2026-12-31T08:00:00+08:00", "endDisplay": "2026-12-31 维护前", "pstRef": "约剩 6 天（维护时间留意公告）", "rewards": ["登录奖励 II", "每日免费火把双倍", "MY PICK! 拼图", "拉德尔通行证"], "note": "多项 3.5 周年福利集中于 12/31 维护前结算。"}, {"id": "bd2-rerun-olstein", "gameId": "bd2", "title": "复刻「青云道士奥尔施塔因」& 圣诞机器人(光)任务", "type": "banner", "start": "2026-12-24", "startDisplay": "2026-12-24 08:00", "end": "2026-12-31", "endExactIso": "2026-12-31T08:00:00+08:00", "endDisplay": "2026-12-31 维护前", "pstRef": "约剩 6 天", "rewards": ["青云道士奥尔施塔因及专属装备复刻", "圣诞机器人（光）活动任务"], "note": "周期仅约 1 周，记得完成任务并领取奖励。"}, {"id": "bd2-xmas-banner", "gameId": "bd2", "title": "「禁忌圣诞斐杰 & 奇迹紫罗兰帕莱特」卡池", "type": "banner", "start": "2026-12-17", "startDisplay": "进行中", "end": "2027-01-14", "endExactIso": "2027-01-14T08:00:00+08:00", "endDisplay": "2027-01-14", "pstRef": "时间较充裕", "rewards": ["禁忌圣诞斐杰 UP", "奇迹紫罗兰帕莱特 UP"], "note": "可持续至 1 月中旬。"}, {"id": "endfield-stream", "gameId": "endfield", "title": "周年庆典 & 2.0 版本前瞻特别节目直播", "type": "stream", "isMilestone": true, "start": "2026-12-29", "end": "2026-12-29", "startDisplay": "2026-12-29 19:30（UTC+8）", "endExactIso": "2026-12-29T19:30:00+08:00", "endDisplay": "2026-12-29 19:30（UTC+8）", "pstRef": "2026-12-29 03:30 PST（周二凌晨）", "rewards": ["周年庆典重磅福利揭晓", "2.0 新版本实机演示与前瞻兑换码"], "note": "单点直播里程碑，关注后续 2.0 版本更新维护日期。"}, {"id": "endfield-prezzies", "gameId": "endfield", "title": "「Endmin! Let's Sort the Prezzies!」趣味分拣活动", "type": "event", "isOngoing": true, "start": "2026-12-23", "startDisplay": "2026-12-23 12:00", "end": "2027-01-18", "endExactIso": null, "endDisplay": "进行中（至下次版本更新维护前）", "pstRef": "待 12/29 直播确认确切维护日", "rewards": ["圣诞趣味分拣限时奖励"], "note": "具体截止时间随下次版本更新维护而定，甘特图右侧以虚线示意进行中状态。"}, {"id": "hsr-robin-rerun", "gameId": "hsr", "title": "上半复刻「知更鸟·晴歌」", "type": "banner", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-13", "endExactIso": "2027-01-13T11:59:00+08:00", "endDisplay": "2027-01-13", "pstRef": "约 19 天后截止", "rewards": ["复刻限定角色「知更鸟·晴歌」"], "note": "4.8 上半期卡池。"}, {"id": "hsr-login-7d", "gameId": "hsr", "title": "7日签到（星轨专票×10 + 随宠伊埃斯）", "type": "login", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-31", "endExactIso": "2027-01-31T03:59:00+08:00", "endDisplay": "2027-01-31 03:59（UTC+8）", "pstRef": "2027-01-30 11:59 PST", "rewards": ["星轨专票 ×10", "《绝区零》联动随宠「伊埃斯」"], "note": "周期超长，只需累计登录 7 天。"}, {"id": "hsr-zzz-collab", "gameId": "hsr", "title": "「嗯呢」乐园交响！& 联动卡池（艾莲/耀嘉音）", "type": "banner", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-02-01", "endExactIso": "2027-02-01T03:59:00+08:00", "endDisplay": "2027-02-01 03:59（UTC+8）", "pstRef": "2027-01-31 11:59 PST", "rewards": ["《绝区零》联动主题活动「嗯呢」乐园交响！", "联动限定角色卡池：艾莲 / 耀嘉音"], "note": "4.8「来自胶卷的旅客」核心联动内容，持续整个版本。"}, {"id": "wuwa-anna-banner", "gameId": "wuwa", "title": "上半安娜卡池", "type": "banner", "start": "2026-12-22", "startDisplay": "2026-12-22", "end": "2027-01-14", "endExactIso": "2027-01-14T23:59:00+08:00", "endDisplay": "2027-01-14", "pstRef": "约 20 天后截止", "rewards": ["4.0 上半限定 UP 角色「安娜」"], "note": "「归于暮乡的旧痂」上半期卡池。"}, {"id": "wuwa-cyberpunk", "gameId": "wuwa", "title": "「新联邦·启幕邀约」& 边缘行者联动返场（露西/丽贝卡）", "type": "event", "start": "2026-12-22", "startDisplay": "2026-12-22", "end": "2027-02-01", "endExactIso": "2027-02-01T23:59:00+08:00", "endDisplay": "2027-02-01", "pstRef": "周期充裕", "rewards": ["「新联邦·启幕邀约」300 星声", "《赛博朋克：边缘行者》联动返场：露西 / 丽贝卡"], "note": "跨版本长周期福利与联动返场卡池。"}, {"id": "azur-ur-event", "gameId": "azur", "title": "「To You, My Hero」大活动（UR 可怖）& Winter Wishes & 约克城宿舍", "type": "event", "start": "2026-12-18", "startDisplay": "进行中", "end": "2027-01-06", "endExactIso": "2027-01-06T23:59:00-07:00", "endDisplay": "2027-01-06 23:59（UTC-7）", "pstRef": "2027-01-06 22:59 PST", "rewards": ["限定 UR 舰船「可怖」活动建造/获取", "「Winter Wishes」自选 SR", "约克城宿舍日记"], "note": "大活动主体于 1/6 截止，建造与点数获取务必提前完成。"}, {"id": "azur-shop-ext", "gameId": "azur", "title": "活动商店兑换延展期", "type": "shop", "start": "2027-01-07", "startDisplay": "2027-01-07", "end": "2027-01-13", "endExactIso": "2027-01-13T23:59:00-07:00", "endDisplay": "2027-01-13", "pstRef": "仅限兑换，无法再刷点数", "rewards": ["「To You, My Hero」活动商店物品兑换"], "note": "大活动结束后的 7 天缓冲兑换期。"}]};
+    const FALLBACK_DATA = {"_comment": "游戏活动甘特图数据源文件。以后更新活动只需修改本文件并上传至 GitHub 仓库覆盖即可。请保持合法 JSON 格式（不要添加 // 注释）。", "meta": {"title": "游戏活动甘特图看板", "subtitle": "覆盖 8 款关注游戏 · 2026年12月 至 2027年2月初 活动、卡池、直播前瞻与截止提醒", "updatedAt": "2026-12-25", "focusRange": {"start": "2026-12-18", "end": "2027-02-04", "label": "聚焦 12/18–02/04"}, "fullRange": {"start": "2026-12-01", "end": "2027-02-05", "label": "全程 12/01–02/05"}}, "typeLabels": {"all": "全部类型", "event": "活动", "banner": "卡池/招募", "login": "签到/福利", "stream": "直播/里程碑", "shop": "商店兑换"}, "fieldGuide": {"id": "唯一标识（不要重复，用于记住勾选已完成状态）", "gameId": "对应 games 数组中的 id", "type": "可选值：event / banner / login / stream / shop", "start": "开始日期 YYYY-MM-DD（甘特图横条起点）", "end": "截止日期 YYYY-MM-DD（北京时间，甘特图横条终点）", "endExactIso": "可选，带时区的精确截止/开播时间 ISO 8601（用于精确计算剩余天数，如 2026-12-31T04:59:00+09:00）", "isMilestone": "可选，true 表示单点直播/里程碑（显示为菱形标记）", "isOngoing": "可选，true 表示进行中/待版本维护截止（右侧显示虚线）", "endDisplay": "可选，截止显示文案；有 endExactIso 时页面会自动换算为北京时间显示", "sourceUrl": "可选，活动级来源链接（优先于 games 的 sourceUrl）", "endApprox": "可选，true 表示截止时刻为估算（如维护前），页面会标注估算"}, "games": [{"id": "zzz", "name": "绝区零", "version": "3.4 版本", "color": "#f97316", "softBg": "rgba(249, 115, 22, 0.16)", "sourceUrl": "https://store.steampowered.com/news/app/4162040/view/667252863011917055?l=schinese", "sourceLabel": "Steam 3.4 版本公告"}, {"id": "gfl2", "name": "少女前线2：追放", "version": "国际/台服", "color": "#06b6d4", "softBg": "rgba(6, 182, 212, 0.16)", "sourceUrl": "https://steamcommunity.com/app/3308670/?l=tchinese&curator_clanid=4777282&utm_source=SteamDB", "sourceLabel": "Steam 社区动态"}, {"id": "nikke", "name": "胜利女神：妮姬", "version": "国际服", "color": "#f43f5e", "softBg": "rgba(244, 63, 94, 0.16)", "sourceUrl": "https://earlygg.com/news/nikke-december-2026-patch-banners-events", "sourceLabel": "12月版本活动汇总"}, {"id": "bd2", "name": "棕色尘埃2", "version": "3.5 周年", "color": "#a855f7", "softBg": "rgba(168, 85, 247, 0.16)", "sourceUrl": "https://www.browndust2.com/zh-cn/news/view?id=01M9VVXGE4AM498T963B48HVS5", "sourceLabel": "官方12月17日更新公告"}, {"id": "endfield", "name": "明日方舟：终末地", "version": "周年 & 2.0", "color": "#eab308", "softBg": "rgba(234, 179, 8, 0.18)", "sourceUrl": "https://ntgame.com/arknights-endfield/event-calendar/", "sourceLabel": "1.7活动排期汇总"}, {"id": "hsr", "name": "崩坏：星穹铁道", "version": "4.8 联动版", "color": "#6366f1", "softBg": "rgba(99, 102, 241, 0.16)", "sourceUrl": "https://www.233leyuan.com/post-detail/2135561292657741824", "sourceLabel": "4.8版本更新说明"}, {"id": "wuwa", "name": "鸣潮", "version": "4.0 版本", "color": "#10b981", "softBg": "rgba(16, 185, 129, 0.16)", "sourceUrl": "https://news.17173.com/content/12142026/221101671.shtml", "sourceLabel": "1.2亿下载答谢公告"}, {"id": "azur", "name": "碧蓝航线", "version": "国际服", "color": "#38bdf8", "softBg": "rgba(56, 189, 248, 0.16)", "sourceUrl": "https://azurlane.yo-star.com/news/2026/12/15/maintenance-notice-12-16-12-a-m-utc-7-2/", "sourceLabel": "官方维护公告（英文）"}], "events": [{"id": "zzz-comp-300", "gameId": "zzz", "title": "300 菲林修复补偿领取截止", "type": "login", "start": "2026-12-23", "startDisplay": "3.4 版本开服后（邮件发放）", "end": "2027-01-01", "endExactIso": "2027-01-01T23:59:00+08:00", "endDisplay": "2027-01-01 23:59（北京时间）", "rewards": ["菲林 ×300 修复补偿（注意在过期前上线邮件领取）"], "note": "邮件补偿，记得在过期前上线领取。"}, {"id": "zzz-teaparty", "gameId": "zzz", "title": "「畅所欲言茶话会！」&「心意不可思议！」", "type": "event", "start": "2026-12-23", "startDisplay": "2026-12-23（版本更新后）", "end": "2027-01-04", "endExactIso": "2027-01-04T03:59:00-08:00", "endDisplay": "2027-01-04 19:59（北京时间）", "rewards": ["版本限定活动奖励（菲林及养成材料）"], "note": "两项小活动同步截止，建议元旦假期前完成。"}, {"id": "zzz-login-7d", "gameId": "zzz", "title": "「星途赴约」7日登录", "type": "login", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-12", "endExactIso": "2027-01-12T03:59:00-08:00", "endDisplay": "2027-01-12 19:59（北京时间）", "rewards": ["菲林 ×240", "限定配饰"], "note": "累计登录 7 天即可领满全部奖励。"}, {"id": "zzz-bangboo-10", "gameId": "zzz", "title": "「嗯呢」从天降（邦布券×10）", "type": "login", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-12", "endExactIso": "2027-01-12T03:59:00-08:00", "endDisplay": "2027-01-12 19:59（北京时间）", "rewards": ["邦布券 ×10"], "note": "版本常规签到福利，周期充裕。"}, {"id": "zzz-soundwave", "gameId": "zzz", "title": "「满格音浪大作战」", "type": "event", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-12", "endExactIso": "2027-01-12T03:59:00-08:00", "endDisplay": "2027-01-12 19:59（北京时间）", "rewards": ["主题活动限时奖励"], "note": "3.4 版本主要周期活动。"}, {"id": "gfl2-drill-54", "gameId": "gfl2", "title": "「扩编实练」第 54 期", "type": "event", "start": "2026-12-16", "startDisplay": "进行中（周期挑战）", "end": "2026-12-30", "endExactIso": "2026-12-29T16:59:00-08:00", "endDisplay": "2026-12-30 08:59（北京时间）", "rewards": ["扩编实练周期通关奖励"], "note": "本看板最近截止的战斗关卡，请优先安排收尾。"}, {"id": "gfl2-double-drop", "gameId": "gfl2", "title": "「裂变·补给作战 / 心智勘测」双倍掉落", "type": "event", "start": "2026-12-24", "startDisplay": "2026-12-24 21:00（北京时间，原 05:00 UTC-8）", "end": "2026-12-30", "endExactIso": "2026-12-30T04:59:00-08:00", "endDisplay": "2026-12-30 20:59（北京时间）", "rewards": ["补给作战 & 心智勘测双倍掉落"], "note": "记得每天把双倍次数刷满。"}, {"id": "gfl2-ilion-bundle", "gameId": "gfl2", "title": "「伊利昂之围·中/下篇」& 夏克里免费衣装 & 阿斯缇亚卡池", "type": "banner", "start": "2026-12-18", "startDisplay": "进行中（版本活动合集）", "end": "2026-12-31", "endExactIso": "2026-12-30T18:59:00-08:00", "endDisplay": "2026-12-31 10:59（北京时间）", "rewards": ["「伊利昂之围·中/下篇」剧情奖励", "阿斯缇亚定向采购", "「默誓长穹」7日签到", "「闪耀♥一日店長！」免费夏克里衣装"], "note": "多项高价值内容同时截止，务必预留时间拿满夏克里免费衣装与签到。"}, {"id": "nikke-ny-stream", "gameId": "nikke", "title": "2027 新年特别直播「New Year Messages from the Ark」", "type": "stream", "isMilestone": true, "start": "2026-12-27", "end": "2026-12-27", "startDisplay": "2026-12-27 18:00（北京时间，原 19:00 UTC+9）", "endExactIso": "2026-12-27T19:00:00+09:00", "endDisplay": "2026-12-27 18:00（北京时间）", "rewards": ["2027 新年版本前瞻情报", "直播兑换码与福利（留意时差）"], "note": "单点直播里程碑，北京时间 12月27日 18:00 开播。"}, {"id": "nikke-xmas-story", "gameId": "nikke", "title": "圣诞剧情「A.C.P.U.! HO HO HOLD IT!」", "type": "event", "start": "2026-12-03", "startDisplay": "2026-12-03", "end": "2026-12-31", "endExactIso": "2026-12-31T04:59:00+09:00", "endDisplay": "2026-12-31 03:59（北京时间）", "rewards": ["圣诞主题剧情关卡 & 商店兑换材料"], "note": "活动商店代币过期作废，截止前记得花完。"}, {"id": "nikke-kiri-banner", "gameId": "nikke", "title": "「基里：眼花鲁道夫」限时招募", "type": "banner", "start": "2026-12-10", "startDisplay": "2026-12-10", "end": "2026-12-31", "endExactIso": "2026-12-31T23:59:00+09:00", "endDisplay": "2026-12-31 22:59（北京时间）", "rewards": ["限时 UP 招募「基里：眼花鲁道夫」"], "note": "冬季限定卡池，决定抽取请提前规划。"}, {"id": "nikke-creator-vote", "gameId": "nikke", "title": "4周年全球创作者大赛投票", "type": "login", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-03", "endExactIso": "2027-01-03T23:59:00+09:00", "endDisplay": "2027-01-03 22:59（北京时间）", "rewards": ["每日 1 张招募券（上限 2 张）"], "note": "顺手投两天票即可拿满奖励。"}, {"id": "bd2-35-wave2", "gameId": "bd2", "title": "3.5周年第二波活动（登录II/双倍火把/拼图/通行证）", "type": "event", "start": "2026-12-17", "startDisplay": "进行中", "end": "2026-12-31", "endExactIso": "2026-12-31T08:00:00+08:00", "endDisplay": "2026-12-31 维护前（按 08:00 北京时间估算）", "rewards": ["登录奖励 II", "每日免费火把双倍", "MY PICK! 拼图", "拉德尔通行证"], "note": "多项 3.5 周年福利集中于 12/31 维护前结算，维护确切时刻以官方公告为准（图中按 08:00 北京时间估算）。", "endApprox": true}, {"id": "bd2-rerun-olstein", "gameId": "bd2", "title": "复刻「青云道士奥尔施塔因」& 圣诞机器人(光)任务", "type": "banner", "start": "2026-12-24", "startDisplay": "2026-12-24 08:00（北京时间）", "end": "2026-12-31", "endExactIso": "2026-12-31T08:00:00+08:00", "endDisplay": "2026-12-31 维护前（按 08:00 北京时间估算）", "rewards": ["青云道士奥尔施塔因及专属装备复刻", "圣诞机器人（光）活动任务"], "note": "周期仅约 1 周，记得完成任务并领取奖励；截止为 12/31 维护前（图中按 08:00 北京时间估算）。", "endApprox": true}, {"id": "bd2-xmas-banner", "gameId": "bd2", "title": "「禁忌圣诞斐杰 & 奇迹紫罗兰帕莱特」卡池", "type": "banner", "start": "2026-12-17", "startDisplay": "进行中", "end": "2027-01-14", "endExactIso": "2027-01-14T08:00:00+08:00", "endDisplay": "2027-01-14 08:00（北京时间）", "rewards": ["禁忌圣诞斐杰 UP", "奇迹紫罗兰帕莱特 UP"], "note": "可持续至 1 月中旬。"}, {"id": "endfield-stream", "gameId": "endfield", "title": "周年庆典 & 2.0 版本前瞻特别节目直播", "type": "stream", "isMilestone": true, "start": "2026-12-29", "end": "2026-12-29", "startDisplay": "2026-12-29 19:30（北京时间）", "endExactIso": "2026-12-29T19:30:00+08:00", "endDisplay": "2026-12-29 19:30（北京时间）", "rewards": ["周年庆典重磅福利揭晓", "2.0 新版本实机演示与前瞻兑换码"], "note": "单点直播里程碑，关注后续 2.0 版本更新维护日期。"}, {"id": "endfield-prezzies", "gameId": "endfield", "title": "「Endmin! Let's Sort the Prezzies!」趣味分拣活动", "type": "event", "isOngoing": true, "start": "2026-12-23", "startDisplay": "2026-12-23 12:00（北京时间）", "end": "2027-01-18", "endExactIso": null, "endDisplay": "进行中（至下次版本更新维护前，横条终点为示意）", "rewards": ["圣诞趣味分拣限时奖励"], "note": "具体截止时间随下次版本更新维护而定，尚未公布；甘特图横条终点仅为示意，不代表确切截止日。"}, {"id": "hsr-robin-rerun", "gameId": "hsr", "title": "上半复刻「知更鸟·晴歌」", "type": "banner", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-13", "endExactIso": "2027-01-13T11:59:00+08:00", "endDisplay": "2027-01-13 11:59（北京时间）", "rewards": ["复刻限定角色「知更鸟·晴歌」"], "note": "4.8 上半期卡池。"}, {"id": "hsr-login-7d", "gameId": "hsr", "title": "7日签到（星轨专票×10 + 随宠伊埃斯）", "type": "login", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-31", "endExactIso": "2027-01-31T03:59:00+08:00", "endDisplay": "2027-01-31 03:59（北京时间）", "rewards": ["星轨专票 ×10", "《绝区零》联动随宠「伊埃斯」"], "note": "周期超长，只需累计登录 7 天。"}, {"id": "hsr-zzz-collab", "gameId": "hsr", "title": "「嗯呢」乐园交响！& 联动卡池（艾莲/耀嘉音）", "type": "banner", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-02-01", "endExactIso": "2027-02-01T03:59:00+08:00", "endDisplay": "2027-02-01 03:59（北京时间）", "rewards": ["《绝区零》联动主题活动「嗯呢」乐园交响！", "联动限定角色卡池：艾莲 / 耀嘉音"], "note": "4.8「来自胶卷的旅客」核心联动内容，持续整个版本。"}, {"id": "wuwa-anna-banner", "gameId": "wuwa", "title": "上半安娜卡池", "type": "banner", "start": "2026-12-22", "startDisplay": "2026-12-22", "end": "2027-01-14", "endExactIso": "2027-01-14T23:59:00+08:00", "endDisplay": "2027-01-14 23:59（北京时间）", "rewards": ["4.0 上半限定 UP 角色「安娜」"], "note": "「归于暮乡的旧痂」上半期卡池。"}, {"id": "wuwa-cyberpunk", "gameId": "wuwa", "title": "「新联邦·启幕邀约」& 边缘行者联动返场（露西/丽贝卡）", "type": "event", "start": "2026-12-22", "startDisplay": "2026-12-22", "end": "2027-02-01", "endExactIso": "2027-02-01T23:59:00+08:00", "endDisplay": "2027-02-01 23:59（北京时间）", "rewards": ["「新联邦·启幕邀约」300 星声", "《赛博朋克：边缘行者》联动返场：露西 / 丽贝卡"], "note": "跨版本长周期福利与联动返场卡池。"}, {"id": "azur-ur-event", "gameId": "azur", "title": "「To You, My Hero」大活动（UR 可怖）& Winter Wishes & 约克城宿舍", "type": "event", "start": "2026-12-18", "startDisplay": "进行中", "end": "2027-01-07", "endExactIso": "2027-01-06T23:59:00-07:00", "endDisplay": "2027-01-07 14:59（北京时间）", "rewards": ["限定 UR 舰船「可怖」活动建造/获取", "「Winter Wishes」自选 SR", "约克城宿舍日记"], "note": "大活动主体截止后无法再刷点数，建造与点数获取务必提前完成。"}, {"id": "azur-shop-ext", "gameId": "azur", "title": "活动商店兑换延展期", "type": "shop", "start": "2027-01-07", "startDisplay": "2027-01-07", "end": "2027-01-14", "endExactIso": "2027-01-13T23:59:00-07:00", "endDisplay": "2027-01-14 14:59（北京时间）", "rewards": ["「To You, My Hero」活动商店物品兑换"], "note": "大活动结束后的 7 天缓冲兑换期。"}, {"id": "hsr-apocalyptic-shadow", "gameId": "hsr", "title": "末日幻影·领航冥茫（本期终局）", "type": "event", "start": "2026-11-16", "startDisplay": "2026-11-16 04:00（北京时间）", "end": "2026-12-28", "endExactIso": "2026-12-28T03:59:00+08:00", "endDisplay": "2026-12-28 03:59（北京时间）", "rewards": ["末日幻影本期通关奖励（星琼等）"], "note": "本期终局奖励过期不补，未打满优先补打；下期「兵锋仙客」12月28日 04:00 开启。", "sourceUrl": "https://news.4399.com/bhxqtd/zixun/m/1016752.html", "sourceLabel": "4.7版本更新说明"}, {"id": "wuwa-download-mail", "gameId": "wuwa", "title": "全球累计下载1.2亿纪念答谢邮件（星声×800）", "type": "login", "start": "2026-12-11", "startDisplay": "2026-12-11 20:20（北京时间，邮件发放）", "end": "2026-12-31", "endExactIso": "2026-12-31T23:59:00+08:00", "endDisplay": "2026-12-31 23:59（北京时间）", "rewards": ["星声 ×800（联觉等级2级解锁邮件后领取）"], "note": "邮件过期作废，记得上线领取。", "sourceUrl": "https://news.17173.com/content/12142026/221101671.shtml", "sourceLabel": "答谢公告报道"}]};
 
     // Active runtime dataset (replaced when ./events.json loads successfully)
     let META = FALLBACK_DATA.meta || {};
@@ -525,8 +566,8 @@
       const d = getDaysLeft(ev);
       if (d === null) return 'normal';
       if (d < 0) return 'expired';
-      if (d < 6) return 'urgent5';
-      if (d < 8) return 'soon7';
+      if (d <= 5) return 'urgent5';
+      if (d <= 7) return 'soon7';
       return 'normal';
     }
 
@@ -608,17 +649,22 @@
     // Render Urgent Summary Section (<= 5 Days)
     // =========================================================================
     function renderUrgentSummary() {
-      const urgent5 = EVENTS
+      // Search / game / type / hide-done filters apply to this panel too.
+      const filtered = getFilteredEvents();
+      const urgent5 = filtered
         .filter(ev => getUrgencyTier(ev) === 'urgent5')
         .sort((a, b) => (getDaysLeft(a) ?? 999) - (getDaysLeft(b) ?? 999));
 
-      const soon7 = EVENTS.filter(ev => getUrgencyTier(ev) === 'soon7');
-      const allUrgent7Count = urgent5.length + soon7.length;
+      const soon7 = filtered.filter(ev => getUrgencyTier(ev) === 'soon7');
+      const allUrgent7Count = EVENTS.filter(ev => {
+        const tier = getUrgencyTier(ev);
+        return tier === 'urgent5' || tier === 'soon7';
+      }).length;
 
       document.getElementById('urgentCountBadge').textContent = urgent5.length;
       document.getElementById('urgent7PillCount').textContent = allUrgent7Count;
       document.getElementById('soon67Summary').innerHTML =
-        `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>另有 <strong>${soon7.length}</strong> 项将在 6–7 天内截止`;
+        `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>另有 <strong>${soon7.length}</strong> 项将在 &gt;5–7 天内截止`;
 
       const grid = document.getElementById('urgentCardsGrid');
       if (urgent5.length === 0) {
@@ -655,7 +701,7 @@
               ${ev.title}
             </div>
             <div class="text-[11px] text-faint flex items-center justify-between gap-1">
-              <span class="truncate">${ev.endDisplay}</span>
+              <span class="truncate">${getEndDisplay(ev)}</span>
               <span class="text-rose-500 dark:text-rose-400 font-medium shrink-0">详情 →</span>
             </div>
           </button>
@@ -880,7 +926,8 @@
           const remLabel = formatRemainingLabel(ev);
 
           const rawStart = parseDateUTC(ev.start);
-          const rawEnd = parseDateUTC(ev.end) + DAY_MS;
+          const endDateKey = getEndDateKeyBeijing(ev);
+          const rawEnd = parseDateUTC(endDateKey) + DAY_MS;
           const clippedLeft = rawStart < startMs;
           const drawStart = Math.max(startMs, rawStart);
           const drawEnd = Math.min(endMs, rawEnd);
@@ -904,7 +951,9 @@
 
           let visualHtml = '';
           if (ev.isMilestone) {
-            const pointMs = parseDateUTC(ev.start) + 0.5 * DAY_MS;
+            const pointMs = ev.endExactIso
+              ? parseDateUTC(getEndDateKeyBeijing(ev)) + ((Number(beijingParts(new Date(ev.endExactIso)).hour) + Number(beijingParts(new Date(ev.endExactIso)).minute) / 60) / 24) * DAY_MS
+              : parseDateUTC(ev.start) + 0.5 * DAY_MS;
             const pointPct = ((pointMs - startMs) / (endMs - startMs)) * 100;
             if (pointPct >= 0 && pointPct <= 100) {
               visualHtml = `
@@ -932,16 +981,22 @@
               ? `background: linear-gradient(90deg, ${game.color}dd 0%, ${game.color}80 78%, ${game.color}22 100%);`
               : `background: linear-gradient(90deg, ${game.color}ee 0%, ${game.color}cc 100%);`;
 
-            const showInnerText = widthPct >= 14;
+            const showInnerText = widthPct >= 12;
             const innerLabel = ev.isOngoing
-              ? '进行中 · 待版本维护'
-              : `${clippedLeft ? '◀ ' : ''}${formatShortMD(rawStart)}–${formatShortMD(parseDateUTC(ev.end))}`;
+              ? '进行中 · 待版本维护（终点示意）'
+              : `${clippedLeft ? '◀ ' : ''}${formatShortMD(rawStart)}–${formatShortMD(parseDateUTC(endDateKey))}`;
+            // Short bars still get a visible end-date label next to the bar.
+            const shortLabel = !showInnerText
+              ? `<span class="absolute top-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] font-medium text-muted pointer-events-none" style="${leftPct + widthPct > 92 ? 'right:calc(100% + 4px);' : 'left:calc(100% + 4px);'}">${formatShortMD(parseDateUTC(endDateKey))} 截止</span>`
+              : '';
 
             visualHtml = `
               <button type="button" data-open-id="${ev.id}" data-hover-id="${ev.id}"
                 class="gantt-bar absolute top-1/2 -translate-y-1/2 h-6 rounded-md z-10 flex items-center px-2 text-white text-[10px] font-semibold shadow-sm transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-white/60 ${urgentBorderClass} ${ongoingClass} ${doneClass}"
-                style="left:${leftPct}%; width:${widthPct}%; ${bgStyle} ${ev.isOngoing ? `border-right-color:${game.color};` : ''}">
+                style="left:${leftPct}%; width:${widthPct}%; ${bgStyle} ${ev.isOngoing ? `border-right-color:${game.color};` : ''}"
+                title="${ev.title} · ${getEndDisplay(ev)}" aria-label="${ev.title}，${getEndDisplay(ev)}">
                 ${showInnerText ? `<span class="truncate drop-shadow-sm ${done ? 'line-through' : ''}">${innerLabel}</span>` : (clippedLeft ? '◀' : '')}
+                ${shortLabel}
               </button>
             `;
           }
@@ -1020,7 +1075,7 @@
                 ${tier === 'soon7' && !done ? '<span class="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300 font-semibold">≤7天</span>' : ''}
               </div>
               <div class="text-sm font-semibold ${done ? 'line-through text-muted' : ''}">${ev.title}</div>
-              <div class="text-xs text-muted">${ev.endDisplay}${ev.pstRef && ev.pstRef !== '按服务器时间显示' ? ` · ${ev.pstRef}` : ''}</div>
+              <div class="text-xs text-muted">${getEndDisplay(ev)}</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span class="px-2.5 py-1 rounded-lg text-xs font-semibold
@@ -1061,8 +1116,8 @@
           </div>
           <div class="font-bold text-xs leading-snug">${ev.title}</div>
           <div class="text-[11px] text-muted space-y-0.5 pt-1 border-t border-[var(--border-color)]">
-            <div>截止：${ev.endDisplay}</div>
-            ${ev.pstRef ? `<div class="text-amber-500 dark:text-amber-400">PST：${ev.pstRef}</div>` : ''}
+            <div>截止：${getEndDisplay(ev)}</div>
+            ${ev.endExactIso && formatOriginalTz(ev.endExactIso) ? `<div class="text-amber-500 dark:text-amber-400">原始时区：${formatOriginalTz(ev.endExactIso)}</div>` : ''}
             <div class="font-semibold text-[var(--text-main)]">${remLabel}</div>
           </div>
           <div class="text-[11px] text-muted line-clamp-2">
@@ -1122,14 +1177,15 @@
 
       document.getElementById('modalType').textContent = TYPE_LABELS[ev.type] || ev.type;
       document.getElementById('modalStart').textContent = ev.startDisplay || ev.start;
-      document.getElementById('modalEnd').textContent = ev.endDisplay || ev.end;
+      document.getElementById('modalEnd').textContent = getEndDisplay(ev);
 
-      const pstRow = document.getElementById('modalPstRow');
-      if (ev.pstRef) {
-        pstRow.classList.remove('hidden');
-        document.getElementById('modalPst').textContent = ev.pstRef;
+      const origRow = document.getElementById('modalOrigRow');
+      const origText = ev.endExactIso ? formatOriginalTz(ev.endExactIso) : null;
+      if (origText) {
+        origRow.classList.remove('hidden');
+        document.getElementById('modalOrig').textContent = origText;
       } else {
-        pstRow.classList.add('hidden');
+        origRow.classList.add('hidden');
       }
 
       const rewardsUl = document.getElementById('modalRewards');

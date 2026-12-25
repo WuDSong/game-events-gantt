@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>游戏活动甘特图 · 2026年12月–2027年2月</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-hover: #e2e8f0;
+      --border-color: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-faint: #64748b;
+      --grid-line: rgba(15, 23, 42, 0.06);
+      --grid-week: rgba(15, 23, 42, 0.13);
+      --urgent-zone: rgba(244, 63, 94, 0.06);
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 6px 20px rgba(15, 23, 42, 0.04);
+    }
+
+    html.dark {
+      --bg-page: #0a0f1c;
+      --bg-card: #111827;
+      --bg-subtle: #182235;
+      --bg-hover: #1f2d45;
+      --border-color: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.25);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+      --grid-line: rgba(148, 163, 184, 0.06);
+      --grid-week: rgba(148, 163, 184, 0.14);
+      --urgent-zone: rgba(244, 63, 94, 0.08);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .surface-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-card);
+    }
+
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+
+    .text-muted { color: var(--text-muted); }
+    .text-faint { color: var(--text-faint); }
+
+    /* Custom subtle scrollbar */
+    .gantt-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .gantt-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .gantt-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+    }
+    .gantt-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.5);
+    }
+
+    /* Bar pulse for <=5 day urgent items */
+    @keyframes urgentPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+      50% { box-shadow: 0 0 0 4px rgba(244, 63, 94, 0); }
+    }
+    .bar-urgent-5 {
+      animation: urgentPulse 2.4s ease-in-out infinite;
+    }
+
+    /* Today marker gentle glow */
+    .today-line {
+      background: linear-gradient(180deg, #f43f5e 0%, rgba(244, 63, 94, 0.72) 100%);
+      box-shadow: 0 0 10px rgba(244, 63, 94, 0.45);
+    }
+
+    /* Ongoing dashed right edge */
+    .bar-ongoing {
+      border-top-right-radius: 2px !important;
+      border-bottom-right-radius: 2px !important;
+      border-right-style: dashed !important;
+      border-right-width: 2px !important;
+    }
+
+    /* Diamond milestone */
+    .milestone-diamond {
+      transform: translate(-50%, -50%) rotate(45deg);
+      transition: transform 0.16s ease, filter 0.16s ease;
+    }
+    .milestone-diamond:hover {
+      transform: translate(-50%, -50%) rotate(45deg) scale(1.22);
+      filter: brightness(1.15);
+    }
+
+    /* Pinned left column in gantt */
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      background-color: var(--bg-card);
+      border-right: 1px solid var(--border-color);
+    }
+    .gantt-row:hover .sticky-col {
+      background-color: var(--bg-subtle);
+    }
+    .gantt-row:hover .gantt-track {
+      background-color: rgba(148, 163, 184, 0.04);
+    }
+
+    /* Slide-in modal animation */
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-enter {
+      animation: slideUpFade 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen overflow-x-hidden">
+  <!-- Main Container -->
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
+
+    <!-- Top Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">游戏活动甘特图看板</h1>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+            <span id="todayHeaderBadge">今天：加载中...</span>
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-muted">
+          <span id="pageSubtitle">覆盖 8 款关注游戏 · 2026年12月 至 2027年2月初 活动、卡池、直播前瞻与截止提醒</span>
+        </p>
+      </div>
+
+      <!-- Toolbar Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- View Mode Toggle (Gantt / List) -->
+        <div class="surface-subtle rounded-lg p-0.5 inline-flex items-center text-xs font-medium" role="group" aria-label="视图模式">
+          <button id="btnViewGantt" class="px-2.5 py-1.5 rounded-md transition-colors flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h10M3 12h18M3 18h14"/></svg>
+            甘特图
+          </button>
+          <button id="btnViewList" class="px-2.5 py-1.5 rounded-md transition-colors flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            列表时间轴
+          </button>
+        </div>
+
+        <!-- Zoom Range Toggle -->
+        <div id="rangeToggleGroup" class="surface-subtle rounded-lg p-0.5 inline-flex items-center text-xs font-medium" role="group" aria-label="时间跨度">
+          <button id="btnRangeFocus" class="px-2.5 py-1.5 rounded-md transition-colors whitespace-nowrap">聚焦 12/18–02/04</button>
+          <button id="btnRangeFull" class="px-2.5 py-1.5 rounded-md transition-colors whitespace-nowrap">全程 12/01–02/05</button>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button id="btnThemeToggle" type="button" class="surface-card hover:opacity-90 rounded-lg px-2.5 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-all" title="切换深色/浅色护眼主题">
+          <span id="themeIcon"></span>
+          <span id="themeLabel">浅色</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Urgent Summary Card (<= 5 Days) -->
+    <section class="surface-card rounded-2xl p-3.5 sm:p-4 border-l-4 border-l-rose-500">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-rose-500/15 text-rose-500">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+          </span>
+          <h2 class="text-sm sm:text-base font-semibold">近期急需留意（5天内截止 / 开播）</h2>
+          <span id="urgentCountBadge" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-rose-500 text-white">0</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs text-muted">
+          <span id="soon67Summary" class="inline-flex items-center gap-1"></span>
+          <button id="btnJumpUrgent" type="button" class="text-rose-500 hover:text-rose-400 font-medium underline underline-offset-2">
+            仅看紧急（≤7天）
+          </button>
+        </div>
+      </div>
+
+      <div id="urgentCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Filter & Search Bar -->
+    <section class="surface-card rounded-2xl p-3 sm:p-4 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <!-- Primary toggles -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnUrgentOnly" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            仅看紧急（≤7天截止）
+            <span id="urgent7PillCount" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[11px] bg-black/15 dark:bg-white/15">0</span>
+          </button>
+
+          <button id="btnHideDone" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+            隐藏已完成
+            <span id="doneCountBadge" class="px-1.5 rounded-full text-[11px] bg-black/10 dark:bg-white/10">0</span>
+          </button>
+
+          <!-- Type filter chips -->
+          <div id="typeFilters" class="flex flex-wrap items-center gap-1.5 pl-0 lg:pl-2 lg:border-l border-[var(--border-color)]">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Search & Stats -->
+        <div class="flex items-center gap-2 w-full lg:w-auto">
+          <div class="relative flex-1 lg:w-56">
+            <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-faint pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="searchInput" type="text" placeholder="搜索活动、角色、奖励..." class="w-full pl-8 pr-7 py-1.5 rounded-xl text-xs surface-subtle focus:outline-none focus:ring-2 focus:ring-indigo-500/40 placeholder:text-faint" />
+            <button id="btnClearSearch" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-faint hover:text-main text-sm leading-none" aria-label="清除搜索">&times;</button>
+          </div>
+          <span id="resultStats" class="text-xs text-muted whitespace-nowrap"></span>
+        </div>
+      </div>
+
+      <!-- Game Filter Chips -->
+      <div id="gameFilters" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--border-color)]">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Gantt Chart Container -->
+    <section id="ganttSection" class="surface-card rounded-2xl overflow-hidden">
+      <div id="ganttScrollContainer" class="gantt-scroll overflow-x-auto relative">
+        <div id="ganttInner" class="min-w-[880px]">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Legend Footer -->
+      <div class="px-4 py-2.5 border-t border-[var(--border-color)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted bg-[var(--bg-subtle)]/40">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3.5 h-2 rounded-sm bg-rose-500"></span>
+            <span id="legendTodayLabel">今天标记线</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3.5 h-2.5 rounded-sm border-2 border-rose-500 bg-rose-500/20"></span>
+            ≤5天 紧急收尾
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3.5 h-2.5 rounded-sm border-2 border-amber-400 bg-amber-400/20"></span>
+            6–7天 临近截止
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rotate-45 bg-yellow-400 inline-block"></span>
+            单点直播 / 里程碑
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-4 h-2.5 rounded-sm border border-r-2 border-r-dashed border-yellow-400 bg-yellow-400/25"></span>
+            进行中 / 待维护截止
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3.5 h-2.5 rounded-sm opacity-45 line-through bg-slate-500/40"></span>
+            已标记完成
+          </span>
+        </div>
+        <span class="text-faint">点击任意横条或菱形查看详细奖励、时区与来源链接</span>
+      </div>
+    </section>
+
+    <!-- Alternative List Timeline View (great for mobile & quick scanning) -->
+    <section id="listSection" class="hidden space-y-2.5">
+      <!-- Populated by JS -->
+    </section>
+
+    <!-- Footer Note -->
+    <footer class="text-[11px] text-faint flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-1 pb-2">
+      <span>时间基准自动读取当前系统日期并推进「今天」标记线。涉及 UTC+9 / UTC+8 / UTC-7 时区的活动已在详情中附带 PST 参考；标注「服务器时间」未指定时区的条目按对应日期显示。</span>
+      <span class="flex items-center gap-2"><span id="dataSourceBadge" class="px-2 py-0.5 rounded surface-subtle text-[10px] font-medium">正在读取 events.json...</span><span>自动记忆勾选进度</span></span>
+    </footer>
+  </div>
+
+  <!-- Floating Hover Tooltip -->
+  <div id="hoverTooltip" class="hidden fixed z-50 pointer-events-none max-w-xs surface-card rounded-xl p-3 text-xs shadow-2xl border border-[var(--border-strong)]">
+    <!-- Filled dynamically -->
+  </div>
+
+  <!-- Detail Modal -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div id="modalBackdrop" class="absolute inset-0"></div>
+    <div class="relative w-full max-w-lg surface-card rounded-2xl overflow-hidden modal-enter z-10 border border-[var(--border-strong)]">
+      <!-- Color header accent -->
+      <div id="modalColorBar" class="h-1.5 w-full"></div>
+      <div class="p-5 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5" id="modalBadges"></div>
+            <h3 id="modalTitle" class="text-lg font-bold leading-snug"></h3>
+            <p id="modalSubtitle" class="text-xs text-muted"></p>
+          </div>
+          <button id="btnCloseModal" type="button" class="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] text-muted transition-colors" aria-label="关闭详情">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Countdown & Time Block -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="surface-subtle rounded-xl p-3 space-y-1">
+            <div class="text-[11px] text-faint font-medium"><span id="modalCountdownLabel">剩余时间（基于当前系统时间）</span></div>
+            <div id="modalCountdown" class="text-base font-bold"></div>
+          </div>
+          <div class="surface-subtle rounded-xl p-3 space-y-1">
+            <div class="text-[11px] text-faint font-medium">活动类型</div>
+            <div id="modalType" class="text-sm font-semibold"></div>
+          </div>
+        </div>
+
+        <!-- Exact Schedule -->
+        <div class="surface-subtle rounded-xl p-3.5 space-y-2 text-xs">
+          <div class="flex justify-between gap-3">
+            <span class="text-muted shrink-0">开始时间</span>
+            <span id="modalStart" class="font-medium text-right"></span>
+          </div>
+          <div class="flex justify-between gap-3 pt-2 border-t border-[var(--border-color)]">
+            <span class="text-muted shrink-0">截止 / 直播时间</span>
+            <span id="modalEnd" class="font-semibold text-right"></span>
+          </div>
+          <div id="modalPstRow" class="flex justify-between gap-3 pt-2 border-t border-[var(--border-color)]">
+            <span class="text-muted shrink-0">PST (UTC-8) 参考</span>
+            <span id="modalPst" class="font-medium text-right text-amber-500 dark:text-amber-400"></span>
+          </div>
+        </div>
+
+        <!-- Rewards / Details -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold text-muted">奖励与要点说明</div>
+          <ul id="modalRewards" class="space-y-1.5 text-xs sm:text-sm list-disc list-inside text-[var(--text-main)] leading-relaxed"></ul>
+        </div>
+
+        <!-- Modal Footer Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-color)]">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium px-3 py-2 rounded-xl surface-subtle hover:opacity-90">
+            <input id="modalDoneCheckbox" type="checkbox" class="w-4 h-4 rounded accent-emerald-500" />
+            <span>标记为已完成 / 已领取</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <a id="modalSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-indigo-500/15 text-indigo-500 dark:text-indigo-400 hover:bg-indigo-500/25 transition-colors">
+              查看官方公告
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>
+            </a>
+            <button id="btnModalDoneClose" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--text-main)] text-[var(--bg-card)] hover:opacity-90 transition-opacity">
+              完成
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Dynamic "Today" Baseline (Automatically uses current system date)
+    // =========================================================================
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    function getLocalDateKey(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTimezoneShort(dt) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(dt);
+        const tzPart = parts.find(p => p.type === 'timeZoneName');
+        return tzPart ? tzPart.value : '';
+      } catch (e) {
+        const offsetMin = -dt.getTimezoneOffset();
+        const sign = offsetMin >= 0 ? '+' : '-';
+        const hrs = Math.floor(Math.abs(offsetMin) / 60);
+        return `UTC${sign}${hrs}`;
+      }
+    }
+
+    const NOW = new Date();
+    const TODAY_MS = NOW.getTime();
+    const TODAY_DATE_KEY = getLocalDateKey(NOW);
+    const TODAY_SHORT_MD = `${NOW.getMonth() + 1}/${NOW.getDate()}`;
+    const TODAY_TZ = getTimezoneShort(NOW);
+    const TODAY_FRACTION = (NOW.getHours() + NOW.getMinutes() / 60) / 24;
+
+    // Embedded fallback data so double-clicking index.html locally works without CORS errors
+    const FALLBACK_DATA = {"_comment": "游戏活动甘特图数据源文件。以后更新活动只需修改本文件并上传至 GitHub 仓库覆盖即可。请保持合法 JSON 格式（不要添加 // 注释）。", "meta": {"title": "游戏活动甘特图看板", "subtitle": "覆盖 8 款关注游戏 · 2026年12月 至 2027年2月初 活动、卡池、直播前瞻与截止提醒", "updatedAt": "2026-12-25", "focusRange": {"start": "2026-12-18", "end": "2027-02-04", "label": "聚焦 12/18–02/04"}, "fullRange": {"start": "2026-12-01", "end": "2027-02-05", "label": "全程 12/01–02/05"}}, "typeLabels": {"all": "全部类型", "event": "活动", "banner": "卡池/招募", "login": "签到/福利", "stream": "直播/里程碑", "shop": "商店兑换"}, "fieldGuide": {"id": "唯一标识（不要重复，用于记住勾选已完成状态）", "gameId": "对应 games 数组中的 id", "type": "可选值：event / banner / login / stream / shop", "start": "开始日期 YYYY-MM-DD（甘特图横条起点）", "end": "截止日期 YYYY-MM-DD（甘特图横条终点）", "endExactIso": "可选，带时区的精确截止/开播时间 ISO 8601（用于精确计算剩余天数，如 2026-12-31T04:59:00+09:00）", "isMilestone": "可选，true 表示单点直播/里程碑（显示为菱形标记）", "isOngoing": "可选，true 表示进行中/待版本维护截止（右侧显示虚线）"}, "games": [{"id": "zzz", "name": "绝区零", "version": "3.4 版本", "color": "#f97316", "softBg": "rgba(249, 115, 22, 0.16)", "sourceUrl": "https://store.steampowered.com/news/app/4162040/view/667252863011917055?l=schinese", "sourceLabel": "Steam 3.4 版本公告"}, {"id": "gfl2", "name": "少女前线2：追放", "version": "国际/台服", "color": "#06b6d4", "softBg": "rgba(6, 182, 212, 0.16)", "sourceUrl": "https://steamcommunity.com/app/3308670/?l=tchinese&curator_clanid=4777282&utm_source=SteamDB", "sourceLabel": "Steam 社区动态"}, {"id": "nikke", "name": "胜利女神：妮姬", "version": "国际服", "color": "#f43f5e", "softBg": "rgba(244, 63, 94, 0.16)", "sourceUrl": null}, {"id": "bd2", "name": "棕色尘埃2", "version": "3.5 周年", "color": "#a855f7", "softBg": "rgba(168, 85, 247, 0.16)", "sourceUrl": null}, {"id": "endfield", "name": "明日方舟：终末地", "version": "周年 & 2.0", "color": "#eab308", "softBg": "rgba(234, 179, 8, 0.18)", "sourceUrl": null}, {"id": "hsr", "name": "崩坏：星穹铁道", "version": "4.8 联动版", "color": "#6366f1", "softBg": "rgba(99, 102, 241, 0.16)", "sourceUrl": null}, {"id": "wuwa", "name": "鸣潮", "version": "4.0 版本", "color": "#10b981", "softBg": "rgba(16, 185, 129, 0.16)", "sourceUrl": null}, {"id": "azur", "name": "碧蓝航线", "version": "国际服", "color": "#38bdf8", "softBg": "rgba(56, 189, 248, 0.16)", "sourceUrl": null}], "events": [{"id": "zzz-comp-300", "gameId": "zzz", "title": "300 菲林修复补偿领取截止", "type": "login", "start": "2026-12-23", "startDisplay": "3.4 版本开服后（邮件发放）", "end": "2027-01-01", "endExactIso": "2027-01-01T23:59:00+08:00", "endDisplay": "2027-01-01 23:59（UTC+8）", "pstRef": "2027-01-01 07:59 PST", "rewards": ["菲林 ×300 修复补偿（注意在过期前上线邮件领取）"], "note": "属于近期 7–8 天内需顺手领完的邮件补偿。"}, {"id": "zzz-teaparty", "gameId": "zzz", "title": "「畅所欲言茶话会！」&「心意不可思议！」", "type": "event", "start": "2026-12-23", "startDisplay": "2026-12-23（版本更新后）", "end": "2027-01-04", "endExactIso": "2027-01-04T03:59:00-08:00", "endDisplay": "2027-01-04 03:59（服务器时间）", "pstRef": "按服务器时间显示", "rewards": ["版本限定活动奖励（菲林及养成材料）"], "note": "两项小活动同步截止，建议元旦假期前完成。"}, {"id": "zzz-login-7d", "gameId": "zzz", "title": "「星途赴约」7日登录", "type": "login", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-12", "endExactIso": "2027-01-12T03:59:00-08:00", "endDisplay": "2027-01-12 03:59（服务器时间）", "pstRef": "按服务器时间显示", "rewards": ["菲林 ×240", "限定配饰"], "note": "累计登录 7 天即可领满全部奖励。"}, {"id": "zzz-bangboo-10", "gameId": "zzz", "title": "「嗯呢」从天降（邦布券×10）", "type": "login", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-12", "endExactIso": "2027-01-12T03:59:00-08:00", "endDisplay": "2027-01-12 03:59（服务器时间）", "pstRef": "按服务器时间显示", "rewards": ["邦布券 ×10"], "note": "版本常规签到福利，周期充裕。"}, {"id": "zzz-soundwave", "gameId": "zzz", "title": "「满格音浪大作战」", "type": "event", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-12", "endExactIso": "2027-01-12T03:59:00-08:00", "endDisplay": "2027-01-12 03:59（服务器时间）", "pstRef": "按服务器时间显示", "rewards": ["主题活动限时奖励"], "note": "3.4 版本主要周期活动。"}, {"id": "gfl2-drill-54", "gameId": "gfl2", "title": "「扩编实练」第 54 期", "type": "event", "start": "2026-12-16", "startDisplay": "进行中（周期挑战）", "end": "2026-12-29", "endExactIso": "2026-12-29T16:59:00-08:00", "endDisplay": "2026-12-29 16:59（服务器时间）", "pstRef": "约剩 4 天，急需收尾！", "rewards": ["扩编实练周期通关奖励"], "note": "本看板最近截止的战斗关卡，请优先安排收尾。"}, {"id": "gfl2-double-drop", "gameId": "gfl2", "title": "「裂变·补给作战 / 心智勘测」双倍掉落", "type": "event", "start": "2026-12-24", "startDisplay": "2026-12-24 05:00", "end": "2026-12-30", "endExactIso": "2026-12-30T04:59:00-08:00", "endDisplay": "2026-12-30 04:59（服务器时间）", "pstRef": "约剩 5 天，急！", "rewards": ["补给作战 & 心智勘测双倍掉落"], "note": "记得每天把双倍次数刷满。"}, {"id": "gfl2-ilion-bundle", "gameId": "gfl2", "title": "「伊利昂之围·中/下篇」& 夏克里免费衣装 & 阿斯缇亚卡池", "type": "banner", "start": "2026-12-18", "startDisplay": "进行中（版本活动合集）", "end": "2026-12-30", "endExactIso": "2026-12-30T18:59:00-08:00", "endDisplay": "2026-12-30 18:59（服务器时间）", "pstRef": "约剩 5 天，急！", "rewards": ["「伊利昂之围·中/下篇」剧情奖励", "阿斯缇亚定向采购", "「默誓长穹」7日签到", "「闪耀♥一日店長！」免费夏克里衣装"], "note": "多项高价值内容同时截止，务必预留时间拿满夏克里免费衣装与签到。"}, {"id": "nikke-ny-stream", "gameId": "nikke", "title": "2027 新年特别直播「New Year Messages from the Ark」", "type": "stream", "isMilestone": true, "start": "2026-12-27", "end": "2026-12-27", "startDisplay": "2026-12-27 19:00（UTC+9）", "endExactIso": "2026-12-27T19:00:00+09:00", "endDisplay": "2026-12-27 19:00（UTC+9）", "pstRef": "2026-12-27 02:00 PST（周日凌晨）", "rewards": ["2027 新年版本前瞻情报", "直播兑换码与福利（留意时差）"], "note": "单点直播里程碑，PST 时区在周日凌晨 2 点。"}, {"id": "nikke-xmas-story", "gameId": "nikke", "title": "圣诞剧情「A.C.P.U.! HO HO HOLD IT!」", "type": "event", "start": "2026-12-03", "startDisplay": "2026-12-03", "end": "2026-12-31", "endExactIso": "2026-12-31T04:59:00+09:00", "endDisplay": "2026-12-31 04:59（UTC+9）", "pstRef": "2026-12-30 11:59 PST（约剩 5 天，急！）", "rewards": ["圣诞主题剧情关卡 & 商店兑换材料"], "note": "注意 UTC+9 截止换算为 PST 12 月 30 日中午前。"}, {"id": "nikke-kiri-banner", "gameId": "nikke", "title": "「基里：眼花鲁道夫」限时招募", "type": "banner", "start": "2026-12-10", "startDisplay": "2026-12-10", "end": "2026-12-31", "endExactIso": "2026-12-31T23:59:00+09:00", "endDisplay": "2026-12-31 23:59（UTC+9）", "pstRef": "2026-12-31 06:59 PST", "rewards": ["限时 UP 招募「基里：眼花鲁道夫」"], "note": "卡池于跨年清晨（PST）关闭，决定抽取请提前规划。"}, {"id": "nikke-creator-vote", "gameId": "nikke", "title": "4周年全球创作者大赛投票", "type": "login", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-03", "endExactIso": "2027-01-03T23:59:00+09:00", "endDisplay": "2027-01-03 23:59（UTC+9）", "pstRef": "2027-01-03 06:59 PST", "rewards": ["每日 1 张招募券（上限 2 张）"], "note": "顺手投两天票即可拿满奖励。"}, {"id": "bd2-35-wave2", "gameId": "bd2", "title": "3.5周年第二波活动（登录II/双倍火把/拼图/通行证）", "type": "event", "start": "2026-12-17", "startDisplay": "进行中", "end": "2026-12-31", "endExactIso": "2026-12-31T08:00:00+08:00", "endDisplay": "2026-12-31 维护前", "pstRef": "约剩 6 天（维护时间留意公告）", "rewards": ["登录奖励 II", "每日免费火把双倍", "MY PICK! 拼图", "拉德尔通行证"], "note": "多项 3.5 周年福利集中于 12/31 维护前结算。"}, {"id": "bd2-rerun-olstein", "gameId": "bd2", "title": "复刻「青云道士奥尔施塔因」& 圣诞机器人(光)任务", "type": "banner", "start": "2026-12-24", "startDisplay": "2026-12-24 08:00", "end": "2026-12-31", "endExactIso": "2026-12-31T08:00:00+08:00", "endDisplay": "2026-12-31 维护前", "pstRef": "约剩 6 天", "rewards": ["青云道士奥尔施塔因及专属装备复刻", "圣诞机器人（光）活动任务"], "note": "周期仅约 1 周，记得完成任务并领取奖励。"}, {"id": "bd2-xmas-banner", "gameId": "bd2", "title": "「禁忌圣诞斐杰 & 奇迹紫罗兰帕莱特」卡池", "type": "banner", "start": "2026-12-17", "startDisplay": "进行中", "end": "2027-01-14", "endExactIso": "2027-01-14T08:00:00+08:00", "endDisplay": "2027-01-14", "pstRef": "时间较充裕", "rewards": ["禁忌圣诞斐杰 UP", "奇迹紫罗兰帕莱特 UP"], "note": "可持续至 1 月中旬。"}, {"id": "endfield-stream", "gameId": "endfield", "title": "周年庆典 & 2.0 版本前瞻特别节目直播", "type": "stream", "isMilestone": true, "start": "2026-12-29", "end": "2026-12-29", "startDisplay": "2026-12-29 19:30（UTC+8）", "endExactIso": "2026-12-29T19:30:00+08:00", "endDisplay": "2026-12-29 19:30（UTC+8）", "pstRef": "2026-12-29 03:30 PST（周二凌晨）", "rewards": ["周年庆典重磅福利揭晓", "2.0 新版本实机演示与前瞻兑换码"], "note": "单点直播里程碑，关注后续 2.0 版本更新维护日期。"}, {"id": "endfield-prezzies", "gameId": "endfield", "title": "「Endmin! Let's Sort the Prezzies!」趣味分拣活动", "type": "event", "isOngoing": true, "start": "2026-12-23", "startDisplay": "2026-12-23 12:00", "end": "2027-01-18", "endExactIso": null, "endDisplay": "进行中（至下次版本更新维护前）", "pstRef": "待 12/29 直播确认确切维护日", "rewards": ["圣诞趣味分拣限时奖励"], "note": "具体截止时间随下次版本更新维护而定，甘特图右侧以虚线示意进行中状态。"}, {"id": "hsr-robin-rerun", "gameId": "hsr", "title": "上半复刻「知更鸟·晴歌」", "type": "banner", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-13", "endExactIso": "2027-01-13T11:59:00+08:00", "endDisplay": "2027-01-13", "pstRef": "约 19 天后截止", "rewards": ["复刻限定角色「知更鸟·晴歌」"], "note": "4.8 上半期卡池。"}, {"id": "hsr-login-7d", "gameId": "hsr", "title": "7日签到（星轨专票×10 + 随宠伊埃斯）", "type": "login", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-01-31", "endExactIso": "2027-01-31T03:59:00+08:00", "endDisplay": "2027-01-31 03:59（UTC+8）", "pstRef": "2027-01-30 11:59 PST", "rewards": ["星轨专票 ×10", "《绝区零》联动随宠「伊埃斯」"], "note": "周期超长，只需累计登录 7 天。"}, {"id": "hsr-zzz-collab", "gameId": "hsr", "title": "「嗯呢」乐园交响！& 联动卡池（艾莲/耀嘉音）", "type": "banner", "start": "2026-12-23", "startDisplay": "2026-12-23", "end": "2027-02-01", "endExactIso": "2027-02-01T03:59:00+08:00", "endDisplay": "2027-02-01 03:59（UTC+8）", "pstRef": "2027-01-31 11:59 PST", "rewards": ["《绝区零》联动主题活动「嗯呢」乐园交响！", "联动限定角色卡池：艾莲 / 耀嘉音"], "note": "4.8「来自胶卷的旅客」核心联动内容，持续整个版本。"}, {"id": "wuwa-anna-banner", "gameId": "wuwa", "title": "上半安娜卡池", "type": "banner", "start": "2026-12-22", "startDisplay": "2026-12-22", "end": "2027-01-14", "endExactIso": "2027-01-14T23:59:00+08:00", "endDisplay": "2027-01-14", "pstRef": "约 20 天后截止", "rewards": ["4.0 上半限定 UP 角色「安娜」"], "note": "「归于暮乡的旧痂」上半期卡池。"}, {"id": "wuwa-cyberpunk", "gameId": "wuwa", "title": "「新联邦·启幕邀约」& 边缘行者联动返场（露西/丽贝卡）", "type": "event", "start": "2026-12-22", "startDisplay": "2026-12-22", "end": "2027-02-01", "endExactIso": "2027-02-01T23:59:00+08:00", "endDisplay": "2027-02-01", "pstRef": "周期充裕", "rewards": ["「新联邦·启幕邀约」300 星声", "《赛博朋克：边缘行者》联动返场：露西 / 丽贝卡"], "note": "跨版本长周期福利与联动返场卡池。"}, {"id": "azur-ur-event", "gameId": "azur", "title": "「To You, My Hero」大活动（UR 可怖）& Winter Wishes & 约克城宿舍", "type": "event", "start": "2026-12-18", "startDisplay": "进行中", "end": "2027-01-06", "endExactIso": "2027-01-06T23:59:00-07:00", "endDisplay": "2027-01-06 23:59（UTC-7）", "pstRef": "2027-01-06 22:59 PST", "rewards": ["限定 UR 舰船「可怖」活动建造/获取", "「Winter Wishes」自选 SR", "约克城宿舍日记"], "note": "大活动主体于 1/6 截止，建造与点数获取务必提前完成。"}, {"id": "azur-shop-ext", "gameId": "azur", "title": "活动商店兑换延展期", "type": "shop", "start": "2027-01-07", "startDisplay": "2027-01-07", "end": "2027-01-13", "endExactIso": "2027-01-13T23:59:00-07:00", "endDisplay": "2027-01-13", "pstRef": "仅限兑换，无法再刷点数", "rewards": ["「To You, My Hero」活动商店物品兑换"], "note": "大活动结束后的 7 天缓冲兑换期。"}]};
+
+    // Active runtime dataset (replaced when ./events.json loads successfully)
+    let META = FALLBACK_DATA.meta || {};
+    let GAMES = FALLBACK_DATA.games || [];
+    let GAME_MAP = Object.fromEntries(GAMES.map(g => [g.id, g]));
+    let TYPE_LABELS = FALLBACK_DATA.typeLabels || { all: '全部类型', event: '活动', banner: '卡池/招募', login: '签到/福利', stream: '直播/里程碑', shop: '商店兑换' };
+    let EVENTS = FALLBACK_DATA.events || [];
+    let DATA_SOURCE_LABEL = '内置备用数据（本地模式）';
+
+    function applyDataset(data, sourceLabel) {
+      if (!data || !Array.isArray(data.games) || !Array.isArray(data.events)) return false;
+      META = data.meta || FALLBACK_DATA.meta || {};
+      GAMES = data.games;
+      GAME_MAP = Object.fromEntries(GAMES.map(g => [g.id, g]));
+      TYPE_LABELS = data.typeLabels || FALLBACK_DATA.typeLabels;
+      EVENTS = data.events;
+      DATA_SOURCE_LABEL = sourceLabel;
+
+      // Update header texts if provided in JSON
+      const subEl = document.getElementById('pageSubtitle');
+      if (subEl && META.subtitle) subEl.textContent = META.subtitle;
+      if (META.focusRange && META.focusRange.label) {
+        document.getElementById('btnRangeFocus').textContent = META.focusRange.label;
+      }
+      if (META.fullRange && META.fullRange.label) {
+        document.getElementById('btnRangeFull').textContent = META.fullRange.label;
+      }
+      const badgeEl = document.getElementById('dataSourceBadge');
+      if (badgeEl) {
+        badgeEl.textContent = sourceLabel;
+      }
+      return true;
+    }
+
+    // =========================================================================
+    // Persistent State (Safe localStorage)
+    // =========================================================================
+    const STORAGE_KEY_DONE = 'game_gantt_done_2026_v1';
+    const STORAGE_KEY_THEME = 'game_gantt_theme_v1';
+
+    function loadDoneMap() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DONE);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveDoneMap(map) {
+      try {
+        localStorage.setItem(STORAGE_KEY_DONE, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    let state = {
+      selectedGame: 'all',
+      selectedType: 'all',
+      urgentOnly: false,
+      hideDone: false,
+      search: '',
+      rangeMode: 'focus', // 'focus' | 'full'
+      viewMode: 'gantt',  // 'gantt' | 'list'
+      doneMap: loadDoneMap(),
+      activeModalId: null
+    };
+
+    try {
+      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+      if (savedTheme === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) {}
+
+    // =========================================================================
+    // Date Math & Urgency Calculation
+    // =========================================================================
+    function parseDateUTC(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return Date.UTC(y, m - 1, d);
+    }
+
+    function formatShortMD(utcMs) {
+      const dt = new Date(utcMs);
+      return `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}`;
+    }
+
+    function getDaysLeft(ev) {
+      if (ev.isOngoing) return null;
+      if (ev.endExactIso) {
+        const diffMs = new Date(ev.endExactIso).getTime() - TODAY_MS;
+        return diffMs / DAY_MS;
+      }
+      const endMs = parseDateUTC(ev.end);
+      return (endMs - parseDateUTC(TODAY_DATE_KEY)) / DAY_MS;
+    }
+
+    function getUrgencyTier(ev) {
+      if (ev.isOngoing) return 'ongoing';
+      const d = getDaysLeft(ev);
+      if (d === null) return 'normal';
+      if (d < 0) return 'expired';
+      if (d < 6) return 'urgent5';
+      if (d < 8) return 'soon7';
+      return 'normal';
+    }
+
+    function formatRemainingLabel(ev) {
+      if (ev.isOngoing) return '进行中';
+      const d = getDaysLeft(ev);
+      if (d < 0) return '已截止';
+      if (d < 1) {
+        const hrs = Math.max(1, Math.round(d * 24));
+        return `${hrs} 小时后`;
+      }
+      const days = Math.floor(d);
+      if (ev.isMilestone) return `${days} 天后开播`;
+      return `剩 ${days} 天`;
+    }
+
+    function formatRemainingDetailed(ev) {
+      if (ev.isOngoing) return '进行中（待版本维护截止）';
+      const d = getDaysLeft(ev);
+      if (d < 0) return '已结束';
+      const fullDays = Math.floor(d);
+      const hrs = Math.floor((d - fullDays) * 24);
+      const prefix = ev.isMilestone ? '距开播约' : '约剩余';
+      if (fullDays === 0) return `${prefix} ${hrs} 小时`;
+      return `${prefix} ${fullDays} 天 ${hrs} 小时`;
+    }
+
+    // =========================================================================
+    // Filtering
+    // =========================================================================
+    function getFilteredEvents() {
+      const kw = state.search.trim().toLowerCase();
+      return EVENTS.filter(ev => {
+        if (state.selectedGame !== 'all' && ev.gameId !== state.selectedGame) return false;
+        if (state.selectedType !== 'all' && ev.type !== state.selectedType) return false;
+        if (state.urgentOnly) {
+          const tier = getUrgencyTier(ev);
+          if (tier !== 'urgent5' && tier !== 'soon7') return false;
+        }
+        if (state.hideDone && state.doneMap[ev.id]) return false;
+        if (kw) {
+          const game = GAME_MAP[ev.gameId] || { name: '', version: '' };
+          const haystack = [ev.title, game.name, game.version, TYPE_LABELS[ev.type] || '', ...(ev.rewards || []), ev.note || ''].join(' ').toLowerCase();
+          if (!haystack.includes(kw)) return false;
+        }
+        return true;
+      });
+    }
+
+    // =========================================================================
+    // Render Theme & Today Labels
+    // =========================================================================
+    function updateThemeUI() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const iconEl = document.getElementById('themeIcon');
+      const labelEl = document.getElementById('themeLabel');
+      if (isDark) {
+        iconEl.innerHTML = '<svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+        labelEl.textContent = '浅色';
+      } else {
+        iconEl.innerHTML = '<svg class="w-3.5 h-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>';
+        labelEl.textContent = '深色';
+      }
+      const todayBadge = document.getElementById('todayHeaderBadge');
+      if (todayBadge) {
+        todayBadge.textContent = `今天：${TODAY_DATE_KEY}${TODAY_TZ ? ' ' + TODAY_TZ : ''}`;
+      }
+      const legendToday = document.getElementById('legendTodayLabel');
+      if (legendToday) {
+        legendToday.textContent = `今天标记线 (${TODAY_SHORT_MD})`;
+      }
+      const modalCdLabel = document.getElementById('modalCountdownLabel');
+      if (modalCdLabel) {
+        modalCdLabel.textContent = `剩余时间（基准 ${TODAY_DATE_KEY}）`;
+      }
+    }
+
+    // =========================================================================
+    // Render Urgent Summary Section (<= 5 Days)
+    // =========================================================================
+    function renderUrgentSummary() {
+      const urgent5 = EVENTS
+        .filter(ev => getUrgencyTier(ev) === 'urgent5')
+        .sort((a, b) => (getDaysLeft(a) ?? 999) - (getDaysLeft(b) ?? 999));
+
+      const soon7 = EVENTS.filter(ev => getUrgencyTier(ev) === 'soon7');
+      const allUrgent7Count = urgent5.length + soon7.length;
+
+      document.getElementById('urgentCountBadge').textContent = urgent5.length;
+      document.getElementById('urgent7PillCount').textContent = allUrgent7Count;
+      document.getElementById('soon67Summary').innerHTML =
+        `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>另有 <strong>${soon7.length}</strong> 项将在 6–7 天内截止`;
+
+      const grid = document.getElementById('urgentCardsGrid');
+      if (urgent5.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-4 text-center text-xs text-muted">近期 5 天内暂无紧急截止或开播的活动 🎉</div>`;
+        return;
+      }
+
+      grid.innerHTML = urgent5.map(ev => {
+        const game = GAME_MAP[ev.gameId] || { name: ev.gameId, color: '#64748b' };
+        const done = !!state.doneMap[ev.id];
+        const remText = formatRemainingLabel(ev);
+        const isStream = ev.isMilestone;
+        return `
+          <button type="button" data-open-id="${ev.id}"
+            class="text-left p-2.5 rounded-xl border transition-all hover:-translate-y-0.5 flex flex-col justify-between gap-2
+            ${done
+              ? 'opacity-55 border-[var(--border-color)] bg-[var(--bg-subtle)]/60'
+              : 'border-rose-500/25 bg-rose-500/[0.04] hover:bg-rose-500/[0.09]'}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${game.color}"></span>
+                <span class="text-[11px] font-medium text-muted truncate">${game.name}</span>
+              </div>
+              <span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold
+                ${done
+                  ? 'bg-emerald-500/15 text-emerald-500'
+                  : isStream
+                    ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300'
+                    : 'bg-rose-500/20 text-rose-600 dark:text-rose-400'}">
+                ${done ? '已完成' : remText}
+              </span>
+            </div>
+            <div class="text-xs font-semibold leading-snug line-clamp-2 ${done ? 'line-through text-muted' : ''}">
+              ${ev.title}
+            </div>
+            <div class="text-[11px] text-faint flex items-center justify-between gap-1">
+              <span class="truncate">${ev.endDisplay}</span>
+              <span class="text-rose-500 dark:text-rose-400 font-medium shrink-0">详情 →</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // Render Filters
+    // =========================================================================
+    function renderFilters() {
+      const doneCount = EVENTS.filter(ev => !!state.doneMap[ev.id]).length;
+      document.getElementById('doneCountBadge').textContent = doneCount;
+
+      const btnUrg = document.getElementById('btnUrgentOnly');
+      if (state.urgentOnly) {
+        btnUrg.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-rose-500 text-white border-rose-500 shadow-sm';
+      } else {
+        btnUrg.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all surface-subtle hover:border-rose-500/40';
+      }
+
+      const btnHide = document.getElementById('btnHideDone');
+      if (state.hideDone) {
+        btnHide.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/40';
+      } else {
+        btnHide.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all surface-subtle hover:opacity-90';
+      }
+
+      const activeSeg = 'bg-[var(--bg-card)] shadow-sm text-[var(--text-main)]';
+      const inactiveSeg = 'text-muted hover:text-[var(--text-main)]';
+      document.getElementById('btnViewGantt').className = `px-2.5 py-1.5 rounded-md transition-colors flex items-center gap-1.5 ${state.viewMode === 'gantt' ? activeSeg : inactiveSeg}`;
+      document.getElementById('btnViewList').className = `px-2.5 py-1.5 rounded-md transition-colors flex items-center gap-1.5 ${state.viewMode === 'list' ? activeSeg : inactiveSeg}`;
+
+      document.getElementById('btnRangeFocus').className = `px-2.5 py-1.5 rounded-md transition-colors whitespace-nowrap ${state.rangeMode === 'focus' ? activeSeg : inactiveSeg}`;
+      document.getElementById('btnRangeFull').className = `px-2.5 py-1.5 rounded-md transition-colors whitespace-nowrap ${state.rangeMode === 'full' ? activeSeg : inactiveSeg}`;
+      document.getElementById('rangeToggleGroup').classList.toggle('hidden', state.viewMode !== 'gantt');
+
+      const typeContainer = document.getElementById('typeFilters');
+      typeContainer.innerHTML = Object.entries(TYPE_LABELS).map(([key, label]) => {
+        const active = state.selectedType === key;
+        return `
+          <button type="button" data-type="${key}"
+            class="px-2.5 py-1 rounded-lg text-xs font-medium transition-all border
+            ${active
+              ? 'bg-indigo-500 text-white border-indigo-500'
+              : 'border-transparent text-muted hover:bg-[var(--bg-subtle)] hover:text-[var(--text-main)]'}">
+            ${label}
+          </button>
+        `;
+      }).join('');
+
+      const gameContainer = document.getElementById('gameFilters');
+      const countByGame = {};
+      EVENTS.forEach(ev => {
+        countByGame[ev.gameId] = (countByGame[ev.gameId] || 0) + 1;
+      });
+
+      const allChipActive = state.selectedGame === 'all';
+      let chipsHtml = `
+        <button type="button" data-game="all"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all
+          ${allChipActive
+            ? 'bg-[var(--text-main)] text-[var(--bg-card)] border-transparent'
+            : 'surface-subtle text-muted hover:text-[var(--text-main)]'}">
+          全部游戏
+          <span class="opacity-70 text-[11px]">${EVENTS.length}</span>
+        </button>
+      `;
+
+      chipsHtml += GAMES.map(g => {
+        const active = state.selectedGame === g.id;
+        return `
+          <button type="button" data-game="${g.id}"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all"
+            style="${active
+              ? `background:${g.color}; color:#fff; border-color:${g.color};`
+              : `background:${g.softBg}; border-color:transparent;`}">
+            <span class="w-2 h-2 rounded-full" style="background:${active ? '#fff' : g.color}"></span>
+            <span>${g.name}</span>
+            <span class="opacity-70 text-[11px]">${countByGame[g.id] || 0}</span>
+          </button>
+        `;
+      }).join('');
+
+      gameContainer.innerHTML = chipsHtml;
+    }
+
+    // =========================================================================
+    // Render Gantt Chart
+    // =========================================================================
+    function renderGantt(filtered) {
+      const container = document.getElementById('ganttInner');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="py-16 text-center space-y-2">
+            <div class="text-sm font-medium text-muted">当前筛选条件下暂无匹配活动</div>
+            <button type="button" id="btnResetFiltersEmpty" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500 text-white hover:bg-indigo-600 transition-colors">
+              重置全部筛选
+            </button>
+          </div>
+        `;
+        const resetBtn = document.getElementById('btnResetFiltersEmpty');
+        if (resetBtn) resetBtn.addEventListener('click', resetAllFilters);
+        return;
+      }
+
+      const focusStart = (META.focusRange && META.focusRange.start) || '2026-12-18';
+      const focusEnd = (META.focusRange && META.focusRange.end) || '2027-02-04';
+      const fullStart = (META.fullRange && META.fullRange.start) || '2026-12-01';
+      const fullEnd = (META.fullRange && META.fullRange.end) || '2027-02-05';
+
+      const rangeStartStr = state.rangeMode === 'focus' ? focusStart : fullStart;
+      const rangeEndStr = state.rangeMode === 'focus' ? focusEnd : fullEnd;
+      const startMs = parseDateUTC(rangeStartStr);
+      const endMs = parseDateUTC(rangeEndStr) + DAY_MS;
+      const totalDays = Math.round((endMs - startMs) / DAY_MS);
+
+      const todayMsUtc = parseDateUTC(TODAY_DATE_KEY) + TODAY_FRACTION * DAY_MS;
+      const rawTodayPct = ((todayMsUtc - startMs) / (endMs - startMs)) * 100;
+      const todayInRange = rawTodayPct >= 0 && rawTodayPct <= 100;
+      const todayPct = Math.max(0, Math.min(100, rawTodayPct));
+      const urgentZoneEndMs = todayMsUtc + 5 * DAY_MS;
+      const urgentZoneEndPct = Math.max(todayPct, Math.min(100, ((urgentZoneEndMs - startMs) / (endMs - startMs)) * 100));
+
+      const grouped = GAMES
+        .map(game => ({
+          game,
+          events: filtered
+            .filter(ev => ev.gameId === game.id)
+            .sort((a, b) => (getDaysLeft(a) ?? 999) - (getDaysLeft(b) ?? 999))
+        }))
+        .filter(g => g.events.length > 0);
+
+      const tickStep = state.rangeMode === 'focus' ? 3 : 5;
+      let headerGridHtml = '';
+      let bodyGridLinesHtml = '';
+
+      for (let i = 0; i < totalDays; i++) {
+        const curMs = startMs + i * DAY_MS;
+        const dt = new Date(curMs);
+        const day = dt.getUTCDate();
+        const month = dt.getUTCMonth() + 1;
+        const dow = dt.getUTCDay();
+        const leftPct = (i / totalDays) * 100;
+        const widthPct = (1 / totalDays) * 100;
+        const isFirstOfMonth = day === 1;
+        const isMonday = dow === 1;
+        const isToday = curMs === parseDateUTC(TODAY_DATE_KEY);
+
+        const showLabel = isFirstOfMonth || isToday || (i % tickStep === 0 && !isCloseToSpecial(curMs, startMs, i, totalDays));
+        if (showLabel) {
+          const labelStr = isFirstOfMonth ? `${month}月1日` : `${month}/${day}`;
+          headerGridHtml += `
+            <div class="absolute top-0 bottom-0 flex flex-col justify-end pb-1.5 pl-1 pointer-events-none" style="left:${leftPct}%;">
+              <span class="text-[10px] leading-none whitespace-nowrap ${isFirstOfMonth ? 'font-bold text-indigo-500 dark:text-indigo-400' : isToday ? 'font-bold text-rose-500' : 'text-faint'}">${labelStr}</span>
+            </div>
+          `;
+        }
+
+        const lineColor = isFirstOfMonth
+          ? 'rgba(99, 102, 241, 0.35)'
+          : isMonday
+            ? 'var(--grid-week)'
+            : 'var(--grid-line)';
+        if (isFirstOfMonth || isMonday || state.rangeMode === 'focus') {
+          bodyGridLinesHtml += `<div class="absolute top-0 bottom-0 pointer-events-none" style="left:${leftPct}%; width:1px; background:${lineColor};"></div>`;
+        }
+        if (state.rangeMode === 'focus' && (dow === 0 || dow === 6)) {
+          bodyGridLinesHtml += `<div class="absolute top-0 bottom-0 pointer-events-none bg-slate-500/[0.025]" style="left:${leftPct}%; width:${widthPct}%;"></div>`;
+        }
+      }
+
+      const todayOverlayLine = todayInRange
+        ? `<div class="absolute top-0 bottom-0 w-[2px] today-line pointer-events-none z-20" style="left:${todayPct}%;"></div>`
+        : '';
+      const todayZoneOverlay = todayInRange
+        ? `<div class="absolute top-0 bottom-0 pointer-events-none" style="left:${todayPct}%; width:${Math.max(0, urgentZoneEndPct - todayPct)}%; background:var(--urgent-zone);"></div>`
+        : '';
+      const todayHeaderBadge = todayInRange
+        ? `<div class="absolute top-1 z-30 -translate-x-1/2 pointer-events-none" style="left:${todayPct}%;">
+             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-md whitespace-nowrap">
+               今天 ${TODAY_SHORT_MD}
+             </span>
+           </div>`
+        : '';
+
+      let html = `
+        <div class="flex border-b border-[var(--border-color)] bg-[var(--bg-subtle)]/70 sticky top-0 z-30">
+          <div class="sticky-col w-[220px] sm:w-[270px] lg:w-[300px] shrink-0 px-3 sm:px-4 py-2.5 flex items-end justify-between bg-[var(--bg-subtle)]">
+            <span class="text-xs font-semibold text-muted">游戏 / 活动名称</span>
+            <span class="text-[10px] text-faint">倒计时</span>
+          </div>
+          <div class="flex-1 relative h-12 select-none">
+            ${headerGridHtml}
+            ${todayHeaderBadge}
+          </div>
+        </div>
+        <div class="relative">
+      `;
+
+      grouped.forEach(({ game, events }) => {
+        html += `
+          <div class="flex items-center border-b border-[var(--border-color)]" style="background:${game.softBg};">
+            <div class="sticky-col w-[220px] sm:w-[270px] lg:w-[300px] shrink-0 px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2" style="background:color-mix(in srgb, var(--bg-card) 86%, ${game.color} 14%);">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${game.color}"></span>
+                <span class="text-xs font-bold truncate">${game.name}</span>
+                <span class="hidden sm:inline text-[10px] text-muted px-1.5 py-0.2 rounded bg-black/5 dark:bg-white/10 shrink-0">${game.version}</span>
+              </div>
+              <span class="text-[10px] text-muted shrink-0">${events.length} 项</span>
+            </div>
+            <div class="flex-1 h-7 relative">
+              ${todayZoneOverlay}
+              ${todayOverlayLine}
+            </div>
+          </div>
+        `;
+
+        events.forEach(ev => {
+          const tier = getUrgencyTier(ev);
+          const done = !!state.doneMap[ev.id];
+          const remLabel = formatRemainingLabel(ev);
+
+          const rawStart = parseDateUTC(ev.start);
+          const rawEnd = parseDateUTC(ev.end) + DAY_MS;
+          const clippedLeft = rawStart < startMs;
+          const drawStart = Math.max(startMs, rawStart);
+          const drawEnd = Math.min(endMs, rawEnd);
+          const leftPct = ((drawStart - startMs) / (endMs - startMs)) * 100;
+          const widthPct = Math.max(1.2, ((drawEnd - drawStart) / (endMs - startMs)) * 100);
+
+          let badgeHtml = '';
+          if (done) {
+            badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-500 shrink-0">已领</span>`;
+          } else if (tier === 'urgent5') {
+            badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-500 dark:text-rose-400 shrink-0">${ev.isMilestone ? '直播' : remLabel}</span>`;
+          } else if (tier === 'soon7') {
+            badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0">${remLabel}</span>`;
+          } else if (tier === 'ongoing') {
+            badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-500/15 text-muted shrink-0">进行中</span>`;
+          } else if (tier === 'expired') {
+            badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-500/15 text-faint shrink-0">已截止</span>`;
+          } else {
+            badgeHtml = `<span class="text-[10px] text-faint shrink-0">${remLabel}</span>`;
+          }
+
+          let visualHtml = '';
+          if (ev.isMilestone) {
+            const pointMs = parseDateUTC(ev.start) + 0.5 * DAY_MS;
+            const pointPct = ((pointMs - startMs) / (endMs - startMs)) * 100;
+            if (pointPct >= 0 && pointPct <= 100) {
+              visualHtml = `
+                <button type="button" data-open-id="${ev.id}" data-hover-id="${ev.id}"
+                  class="absolute top-1/2 -translate-y-1/2 z-10 flex items-center group focus:outline-none"
+                  style="left:${pointPct}%;">
+                  <span class="w-4 h-4 rounded-[3px] border-2 border-white dark:border-slate-900 shadow-lg milestone-diamond shrink-0 ${done ? 'opacity-45' : ''}"
+                    style="background:${game.color};"></span>
+                  <span class="ml-3 px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap border shadow-sm transition-transform group-hover:scale-105 ${done ? 'line-through opacity-50' : ''}"
+                    style="background:${game.softBg}; border-color:${game.color}; color:var(--text-main);">
+                    ★ ${ev.title.length > 18 ? ev.title.slice(0, 18) + '…' : ev.title} (${formatShortMD(parseDateUTC(ev.start))})
+                  </span>
+                </button>
+              `;
+            }
+          } else if (drawEnd > startMs && drawStart < endMs) {
+            const urgentBorderClass = !done && tier === 'urgent5'
+              ? 'border-2 border-rose-500 bar-urgent-5'
+              : !done && tier === 'soon7'
+                ? 'border-2 border-amber-400'
+                : 'border border-white/15';
+            const ongoingClass = ev.isOngoing ? 'bar-ongoing' : '';
+            const doneClass = (done || tier === 'expired') ? 'opacity-40 grayscale-[40%]' : 'hover:brightness-110';
+            const bgStyle = ev.isOngoing
+              ? `background: linear-gradient(90deg, ${game.color}dd 0%, ${game.color}80 78%, ${game.color}22 100%);`
+              : `background: linear-gradient(90deg, ${game.color}ee 0%, ${game.color}cc 100%);`;
+
+            const showInnerText = widthPct >= 14;
+            const innerLabel = ev.isOngoing
+              ? '进行中 · 待版本维护'
+              : `${clippedLeft ? '◀ ' : ''}${formatShortMD(rawStart)}–${formatShortMD(parseDateUTC(ev.end))}`;
+
+            visualHtml = `
+              <button type="button" data-open-id="${ev.id}" data-hover-id="${ev.id}"
+                class="gantt-bar absolute top-1/2 -translate-y-1/2 h-6 rounded-md z-10 flex items-center px-2 text-white text-[10px] font-semibold shadow-sm transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-white/60 ${urgentBorderClass} ${ongoingClass} ${doneClass}"
+                style="left:${leftPct}%; width:${widthPct}%; ${bgStyle} ${ev.isOngoing ? `border-right-color:${game.color};` : ''}">
+                ${showInnerText ? `<span class="truncate drop-shadow-sm ${done ? 'line-through' : ''}">${innerLabel}</span>` : (clippedLeft ? '◀' : '')}
+              </button>
+            `;
+          }
+
+          html += `
+            <div class="gantt-row flex items-center border-b border-[var(--border-color)]/60 transition-colors">
+              <button type="button" data-open-id="${ev.id}"
+                class="sticky-col w-[220px] sm:w-[270px] lg:w-[300px] shrink-0 px-3 sm:px-4 py-2 text-left flex items-center justify-between gap-2 transition-colors focus:outline-none">
+                <span class="text-xs leading-tight truncate ${done ? 'line-through text-faint' : 'text-[var(--text-main)]'}" title="${ev.title}">
+                  ${ev.title}
+                </span>
+                ${badgeHtml}
+              </button>
+              <div class="gantt-track flex-1 h-10 relative transition-colors">
+                ${bodyGridLinesHtml}
+                ${todayZoneOverlay}
+                ${todayOverlayLine}
+                ${visualHtml}
+              </div>
+            </div>
+          `;
+        });
+      });
+
+      html += `</div>`;
+      container.innerHTML = html;
+    }
+
+    function isCloseToSpecial(curMs, startMs, i, totalDays) {
+      const todayDiff = Math.abs(curMs - parseDateUTC(TODAY_DATE_KEY)) / DAY_MS;
+      if (todayDiff > 0 && todayDiff < 2) return true;
+      const dt = new Date(curMs);
+      const day = dt.getUTCDate();
+      if (day >= 30 || day === 2 || day === 3) return true;
+      if (i > totalDays - 2) return true;
+      return false;
+    }
+
+    // =========================================================================
+    // Render Alternative List Timeline View
+    // =========================================================================
+    function renderList(filtered) {
+      const container = document.getElementById('listSection');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="surface-card rounded-2xl py-12 text-center space-y-2">
+            <div class="text-sm text-muted">当前筛选条件下暂无匹配活动</div>
+            <button type="button" id="btnResetListEmpty" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500 text-white">重置筛选</button>
+          </div>
+        `;
+        const b = document.getElementById('btnResetListEmpty');
+        if (b) b.addEventListener('click', resetAllFilters);
+        return;
+      }
+
+      const sorted = [...filtered].sort((a, b) => {
+        if (a.isOngoing && !b.isOngoing) return 1;
+        if (!a.isOngoing && b.isOngoing) return -1;
+        return (getDaysLeft(a) ?? 999) - (getDaysLeft(b) ?? 999);
+      });
+
+      container.innerHTML = sorted.map(ev => {
+        const game = GAME_MAP[ev.gameId] || { name: ev.gameId, color: '#64748b' };
+        const tier = getUrgencyTier(ev);
+        const done = !!state.doneMap[ev.id];
+        const remLabel = formatRemainingLabel(ev);
+
+        return `
+          <div class="surface-card rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4 transition-all ${done || tier === 'expired' ? 'opacity-55' : ''}"
+               style="border-left-color:${game.color};">
+            <div class="space-y-1 min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="font-bold" style="color:${game.color};">${game.name}</span>
+                <span class="px-1.5 py-0.2 rounded surface-subtle text-muted">${TYPE_LABELS[ev.type] || ev.type}</span>
+                ${tier === 'urgent5' && !done ? '<span class="px-1.5 py-0.2 rounded bg-rose-500 text-white font-bold">急</span>' : ''}
+                ${tier === 'soon7' && !done ? '<span class="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300 font-semibold">≤7天</span>' : ''}
+              </div>
+              <div class="text-sm font-semibold ${done ? 'line-through text-muted' : ''}">${ev.title}</div>
+              <div class="text-xs text-muted">${ev.endDisplay}${ev.pstRef && ev.pstRef !== '按服务器时间显示' ? ` · ${ev.pstRef}` : ''}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-semibold
+                ${done ? 'bg-emerald-500/15 text-emerald-500' : tier === 'urgent5' ? 'bg-rose-500/15 text-rose-500' : tier === 'soon7' ? 'bg-amber-500/15 text-amber-500' : 'surface-subtle text-muted'}">
+                ${done ? '已完成' : remLabel}
+              </span>
+              <button type="button" data-open-id="${ev.id}" class="px-3 py-1 rounded-lg text-xs font-medium surface-subtle hover:opacity-80">
+                详情
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // Hover Tooltip
+    // =========================================================================
+    const tooltip = document.getElementById('hoverTooltip');
+
+    function showTooltip(ev, x, y) {
+      const game = GAME_MAP[ev.gameId] || { name: ev.gameId, color: '#64748b' };
+      const tier = getUrgencyTier(ev);
+      const remLabel = formatRemainingDetailed(ev);
+      const done = !!state.doneMap[ev.id];
+
+      tooltip.innerHTML = `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 font-semibold" style="color:${game.color}">
+              <span class="w-2 h-2 rounded-full" style="background:${game.color}"></span>
+              ${game.name}
+            </span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold
+              ${done ? 'bg-emerald-500/20 text-emerald-500' : tier === 'urgent5' ? 'bg-rose-500/20 text-rose-500' : tier === 'soon7' ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-500/20 text-muted'}">
+              ${done ? '已完成' : (TYPE_LABELS[ev.type] || ev.type)}
+            </span>
+          </div>
+          <div class="font-bold text-xs leading-snug">${ev.title}</div>
+          <div class="text-[11px] text-muted space-y-0.5 pt-1 border-t border-[var(--border-color)]">
+            <div>截止：${ev.endDisplay}</div>
+            ${ev.pstRef ? `<div class="text-amber-500 dark:text-amber-400">PST：${ev.pstRef}</div>` : ''}
+            <div class="font-semibold text-[var(--text-main)]">${remLabel}</div>
+          </div>
+          <div class="text-[11px] text-muted line-clamp-2">
+            奖励：${(ev.rewards || []).join('；')}
+          </div>
+        </div>
+      `;
+      tooltip.classList.remove('hidden');
+      positionTooltip(x, y);
+    }
+
+    function positionTooltip(x, y) {
+      const pad = 14;
+      const rect = tooltip.getBoundingClientRect();
+      let left = x + pad;
+      let top = y + pad;
+      if (left + rect.width > window.innerWidth - 10) left = x - rect.width - pad;
+      if (top + rect.height > window.innerHeight - 10) top = y - rect.height - pad;
+      tooltip.style.left = `${Math.max(8, left)}px`;
+      tooltip.style.top = `${Math.max(8, top)}px`;
+    }
+
+    function hideTooltip() {
+      tooltip.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // Detail Modal
+    // =========================================================================
+    const modal = document.getElementById('detailModal');
+
+    function openModal(evId) {
+      const ev = EVENTS.find(item => item.id === evId);
+      if (!ev) return;
+      const game = GAME_MAP[ev.gameId] || { name: ev.gameId, version: '', color: '#64748b' };
+      const tier = getUrgencyTier(ev);
+      const done = !!state.doneMap[ev.id];
+      state.activeModalId = evId;
+
+      document.getElementById('modalColorBar').style.background = game.color;
+      document.getElementById('modalTitle').textContent = ev.title;
+      document.getElementById('modalSubtitle').textContent = `${game.name} · ${game.version}`;
+
+      let badges = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold text-white" style="background:${game.color}">${game.name}</span>`;
+      if (tier === 'urgent5' && !done) {
+        badges += `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-500">≤5天 紧急</span>`;
+      } else if (tier === 'soon7' && !done) {
+        badges += `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-500">≤7天 临近</span>`;
+      } else if (done) {
+        badges += `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-500">已完成 / 已领取</span>`;
+      }
+      document.getElementById('modalBadges').innerHTML = badges;
+
+      const cdEl = document.getElementById('modalCountdown');
+      cdEl.textContent = formatRemainingDetailed(ev);
+      cdEl.className = `text-base font-bold ${tier === 'urgent5' ? 'text-rose-500' : tier === 'soon7' ? 'text-amber-500' : ''}`;
+
+      document.getElementById('modalType').textContent = TYPE_LABELS[ev.type] || ev.type;
+      document.getElementById('modalStart').textContent = ev.startDisplay || ev.start;
+      document.getElementById('modalEnd').textContent = ev.endDisplay || ev.end;
+
+      const pstRow = document.getElementById('modalPstRow');
+      if (ev.pstRef) {
+        pstRow.classList.remove('hidden');
+        document.getElementById('modalPst').textContent = ev.pstRef;
+      } else {
+        pstRow.classList.add('hidden');
+      }
+
+      const rewardsUl = document.getElementById('modalRewards');
+      const items = [...(ev.rewards || [])];
+      if (ev.note) items.push(`提示：${ev.note}`);
+      rewardsUl.innerHTML = items.map(t => `<li>${t}</li>`).join('');
+
+      document.getElementById('modalDoneCheckbox').checked = done;
+
+      const srcLink = document.getElementById('modalSourceLink');
+      const finalUrl = ev.sourceUrl || game.sourceUrl;
+      const finalLabel = ev.sourceLabel || game.sourceLabel || '查看公告';
+      if (finalUrl) {
+        srcLink.href = finalUrl;
+        srcLink.classList.remove('hidden');
+        srcLink.childNodes[0].textContent = `${finalLabel} `;
+      } else {
+        srcLink.classList.add('hidden');
+      }
+
+      hideTooltip();
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      state.activeModalId = null;
+    }
+
+    // =========================================================================
+    // Main Render Pipeline
+    // =========================================================================
+    function renderAll() {
+      updateThemeUI();
+      renderUrgentSummary();
+      renderFilters();
+
+      const filtered = getFilteredEvents();
+      document.getElementById('resultStats').textContent = `显示 ${filtered.length} / ${EVENTS.length} 项`;
+
+      const ganttSec = document.getElementById('ganttSection');
+      const listSec = document.getElementById('listSection');
+
+      if (state.viewMode === 'gantt') {
+        ganttSec.classList.remove('hidden');
+        listSec.classList.add('hidden');
+        renderGantt(filtered);
+      } else {
+        ganttSec.classList.add('hidden');
+        listSec.classList.remove('hidden');
+        renderList(filtered);
+      }
+    }
+
+    function resetAllFilters() {
+      state.selectedGame = 'all';
+      state.selectedType = 'all';
+      state.urgentOnly = false;
+      state.hideDone = false;
+      state.search = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('btnClearSearch').classList.add('hidden');
+      renderAll();
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    document.getElementById('btnThemeToggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      const isDark = document.documentElement.classList.contains('dark');
+      try { localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light'); } catch (e) {}
+      updateThemeUI();
+    });
+
+    document.getElementById('btnViewGantt').addEventListener('click', () => {
+      state.viewMode = 'gantt';
+      renderAll();
+    });
+    document.getElementById('btnViewList').addEventListener('click', () => {
+      state.viewMode = 'list';
+      renderAll();
+    });
+
+    document.getElementById('btnRangeFocus').addEventListener('click', () => {
+      state.rangeMode = 'focus';
+      renderAll();
+    });
+    document.getElementById('btnRangeFull').addEventListener('click', () => {
+      state.rangeMode = 'full';
+      renderAll();
+    });
+
+    document.getElementById('btnUrgentOnly').addEventListener('click', () => {
+      state.urgentOnly = !state.urgentOnly;
+      renderAll();
+    });
+
+    document.getElementById('btnJumpUrgent').addEventListener('click', () => {
+      state.urgentOnly = true;
+      renderAll();
+      const el = state.viewMode === 'gantt' ? document.getElementById('ganttSection') : document.getElementById('listSection');
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    document.getElementById('btnHideDone').addEventListener('click', () => {
+      state.hideDone = !state.hideDone;
+      renderAll();
+    });
+
+    const searchInput = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('btnClearSearch');
+    searchInput.addEventListener('input', () => {
+      state.search = searchInput.value;
+      clearBtn.classList.toggle('hidden', !state.search);
+      renderAll();
+    });
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      state.search = '';
+      clearBtn.classList.add('hidden');
+      renderAll();
+    });
+
+    document.addEventListener('click', (e) => {
+      const gameBtn = e.target.closest('[data-game]');
+      if (gameBtn) {
+        state.selectedGame = gameBtn.getAttribute('data-game');
+        renderAll();
+        return;
+      }
+      const typeBtn = e.target.closest('[data-type]');
+      if (typeBtn) {
+        state.selectedType = typeBtn.getAttribute('data-type');
+        renderAll();
+        return;
+      }
+      const openBtn = e.target.closest('[data-open-id]');
+      if (openBtn) {
+        openModal(openBtn.getAttribute('data-open-id'));
+      }
+    });
+
+    document.addEventListener('mouseover', (e) => {
+      const target = e.target.closest('[data-hover-id]');
+      if (!target) return;
+      const ev = EVENTS.find(item => item.id === target.getAttribute('data-hover-id'));
+      if (ev) showTooltip(ev, e.clientX, e.clientY);
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!tooltip.classList.contains('hidden')) {
+        positionTooltip(e.clientX, e.clientY);
+      }
+    });
+    document.addEventListener('mouseout', (e) => {
+      const target = e.target.closest('[data-hover-id]');
+      if (target) hideTooltip();
+    });
+
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+    document.getElementById('btnModalDoneClose').addEventListener('click', closeModal);
+    document.getElementById('modalBackdrop').addEventListener('click', closeModal);
+    document.getElementById('modalDoneCheckbox').addEventListener('change', (e) => {
+      if (!state.activeModalId) return;
+      state.doneMap[state.activeModalId] = e.target.checked;
+      saveDoneMap(state.doneMap);
+      renderAll();
+      openModal(state.activeModalId);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+
+    // =========================================================================
+    // Bootstrap: Load ./events.json dynamically with seamless local fallback
+    // =========================================================================
+    async function initApp() {
+      // Render fallback immediately so there's zero blank screen flash
+      applyDataset(FALLBACK_DATA, '内置备用数据');
+      renderAll();
+
+      // Skip fetch if obviously opened via file:// to avoid noisy CORS errors in console,
+      // while still attempting fetch on http/https (e.g. GitHub Pages or local HTTP server).
+      if (location.protocol === 'http:' || location.protocol === 'https:') {
+        try {
+          const res = await fetch(`./events.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const freshData = await res.json();
+          const ok = applyDataset(freshData, `已加载 events.json（${freshData.meta?.updatedAt || '最新'}）`);
+          if (ok) renderAll();
+        } catch (err) {
+          const badgeEl = document.getElementById('dataSourceBadge');
+          if (badgeEl) badgeEl.textContent = '内置备用数据（未找到 events.json）';
+        }
+      } else {
+        const badgeEl = document.getElementById('dataSourceBadge');
+        if (badgeEl) badgeEl.textContent = '内置备用数据（双击本地模式）';
+      }
+    }
+
+    initApp();
+</script>
+</body>
+</html>

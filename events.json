@@ -1,0 +1,509 @@
+{
+  "_comment": "游戏活动甘特图数据源文件。以后更新活动只需修改本文件并上传至 GitHub 仓库覆盖即可。请保持合法 JSON 格式（不要添加 // 注释）。",
+  "meta": {
+    "title": "游戏活动甘特图看板",
+    "subtitle": "覆盖 8 款关注游戏 · 2026年12月 至 2027年2月初 活动、卡池、直播前瞻与截止提醒",
+    "updatedAt": "2026-12-25",
+    "focusRange": {
+      "start": "2026-12-18",
+      "end": "2027-02-04",
+      "label": "聚焦 12/18–02/04"
+    },
+    "fullRange": {
+      "start": "2026-12-01",
+      "end": "2027-02-05",
+      "label": "全程 12/01–02/05"
+    }
+  },
+  "typeLabels": {
+    "all": "全部类型",
+    "event": "活动",
+    "banner": "卡池/招募",
+    "login": "签到/福利",
+    "stream": "直播/里程碑",
+    "shop": "商店兑换"
+  },
+  "fieldGuide": {
+    "id": "唯一标识（不要重复，用于记住勾选已完成状态）",
+    "gameId": "对应 games 数组中的 id",
+    "type": "可选值：event / banner / login / stream / shop",
+    "start": "开始日期 YYYY-MM-DD（甘特图横条起点）",
+    "end": "截止日期 YYYY-MM-DD（甘特图横条终点）",
+    "endExactIso": "可选，带时区的精确截止/开播时间 ISO 8601（用于精确计算剩余天数，如 2026-12-31T04:59:00+09:00）",
+    "isMilestone": "可选，true 表示单点直播/里程碑（显示为菱形标记）",
+    "isOngoing": "可选，true 表示进行中/待版本维护截止（右侧显示虚线）"
+  },
+  "games": [
+    {
+      "id": "zzz",
+      "name": "绝区零",
+      "version": "3.4 版本",
+      "color": "#f97316",
+      "softBg": "rgba(249, 115, 22, 0.16)",
+      "sourceUrl": "https://store.steampowered.com/news/app/4162040/view/667252863011917055?l=schinese",
+      "sourceLabel": "Steam 3.4 版本公告"
+    },
+    {
+      "id": "gfl2",
+      "name": "少女前线2：追放",
+      "version": "国际/台服",
+      "color": "#06b6d4",
+      "softBg": "rgba(6, 182, 212, 0.16)",
+      "sourceUrl": "https://steamcommunity.com/app/3308670/?l=tchinese&curator_clanid=4777282&utm_source=SteamDB",
+      "sourceLabel": "Steam 社区动态"
+    },
+    {
+      "id": "nikke",
+      "name": "胜利女神：妮姬",
+      "version": "国际服",
+      "color": "#f43f5e",
+      "softBg": "rgba(244, 63, 94, 0.16)",
+      "sourceUrl": null
+    },
+    {
+      "id": "bd2",
+      "name": "棕色尘埃2",
+      "version": "3.5 周年",
+      "color": "#a855f7",
+      "softBg": "rgba(168, 85, 247, 0.16)",
+      "sourceUrl": null
+    },
+    {
+      "id": "endfield",
+      "name": "明日方舟：终末地",
+      "version": "周年 & 2.0",
+      "color": "#eab308",
+      "softBg": "rgba(234, 179, 8, 0.18)",
+      "sourceUrl": null
+    },
+    {
+      "id": "hsr",
+      "name": "崩坏：星穹铁道",
+      "version": "4.8 联动版",
+      "color": "#6366f1",
+      "softBg": "rgba(99, 102, 241, 0.16)",
+      "sourceUrl": null
+    },
+    {
+      "id": "wuwa",
+      "name": "鸣潮",
+      "version": "4.0 版本",
+      "color": "#10b981",
+      "softBg": "rgba(16, 185, 129, 0.16)",
+      "sourceUrl": null
+    },
+    {
+      "id": "azur",
+      "name": "碧蓝航线",
+      "version": "国际服",
+      "color": "#38bdf8",
+      "softBg": "rgba(56, 189, 248, 0.16)",
+      "sourceUrl": null
+    }
+  ],
+  "events": [
+    {
+      "id": "zzz-comp-300",
+      "gameId": "zzz",
+      "title": "300 菲林修复补偿领取截止",
+      "type": "login",
+      "start": "2026-12-23",
+      "startDisplay": "3.4 版本开服后（邮件发放）",
+      "end": "2027-01-01",
+      "endExactIso": "2027-01-01T23:59:00+08:00",
+      "endDisplay": "2027-01-01 23:59（UTC+8）",
+      "pstRef": "2027-01-01 07:59 PST",
+      "rewards": [
+        "菲林 ×300 修复补偿（注意在过期前上线邮件领取）"
+      ],
+      "note": "属于近期 7–8 天内需顺手领完的邮件补偿。"
+    },
+    {
+      "id": "zzz-teaparty",
+      "gameId": "zzz",
+      "title": "「畅所欲言茶话会！」&「心意不可思议！」",
+      "type": "event",
+      "start": "2026-12-23",
+      "startDisplay": "2026-12-23（版本更新后）",
+      "end": "2027-01-04",
+      "endExactIso": "2027-01-04T03:59:00-08:00",
+      "endDisplay": "2027-01-04 03:59（服务器时间）",
+      "pstRef": "按服务器时间显示",
+      "rewards": [
+        "版本限定活动奖励（菲林及养成材料）"
+      ],
+      "note": "两项小活动同步截止，建议元旦假期前完成。"
+    },
+    {
+      "id": "zzz-login-7d",
+      "gameId": "zzz",
+      "title": "「星途赴约」7日登录",
+      "type": "login",
+      "start": "2026-12-23",
+      "startDisplay": "2026-12-23",
+      "end": "2027-01-12",
+      "endExactIso": "2027-01-12T03:59:00-08:00",
+      "endDisplay": "2027-01-12 03:59（服务器时间）",
+      "pstRef": "按服务器时间显示",
+      "rewards": [
+        "菲林 ×240",
+        "限定配饰"
+      ],
+      "note": "累计登录 7 天即可领满全部奖励。"
+    },
+    {
+      "id": "zzz-bangboo-10",
+      "gameId": "zzz",
+      "title": "「嗯呢」从天降（邦布券×10）",
+      "type": "login",
+      "start": "2026-12-23",
+      "startDisplay": "2026-12-23",
+      "end": "2027-01-12",
+      "endExactIso": "2027-01-12T03:59:00-08:00",
+      "endDisplay": "2027-01-12 03:59（服务器时间）",
+      "pstRef": "按服务器时间显示",
+      "rewards": [
+        "邦布券 ×10"
+      ],
+      "note": "版本常规签到福利，周期充裕。"
+    },
+    {
+      "id": "zzz-soundwave",
+      "gameId": "zzz",
+      "title": "「满格音浪大作战」",
+      "type": "event",
+      "start": "2026-12-23",
+      "startDisplay": "2026-12-23",
+      "end": "2027-01-12",
+      "endExactIso": "2027-01-12T03:59:00-08:00",
+      "endDisplay": "2027-01-12 03:59（服务器时间）",
+      "pstRef": "按服务器时间显示",
+      "rewards": [
+        "主题活动限时奖励"
+      ],
+      "note": "3.4 版本主要周期活动。"
+    },
+    {
+      "id": "gfl2-drill-54",
+      "gameId": "gfl2",
+      "title": "「扩编实练」第 54 期",
+      "type": "event",
+      "start": "2026-12-16",
+      "startDisplay": "进行中（周期挑战）",
+      "end": "2026-12-29",
+      "endExactIso": "2026-12-29T16:59:00-08:00",
+      "endDisplay": "2026-12-29 16:59（服务器时间）",
+      "pstRef": "约剩 4 天，急需收尾！",
+      "rewards": [
+        "扩编实练周期通关奖励"
+      ],
+      "note": "本看板最近截止的战斗关卡，请优先安排收尾。"
+    },
+    {
+      "id": "gfl2-double-drop",
+      "gameId": "gfl2",
+      "title": "「裂变·补给作战 / 心智勘测」双倍掉落",
+      "type": "event",
+      "start": "2026-12-24",
+      "startDisplay": "2026-12-24 05:00",
+      "end": "2026-12-30",
+      "endExactIso": "2026-12-30T04:59:00-08:00",
+      "endDisplay": "2026-12-30 04:59（服务器时间）",
+      "pstRef": "约剩 5 天，急！",
+      "rewards": [
+        "补给作战 & 心智勘测双倍掉落"
+      ],
+      "note": "记得每天把双倍次数刷满。"
+    },
+    {
+      "id": "gfl2-ilion-bundle",
+      "gameId": "gfl2",
+      "title": "「伊利昂之围·中/下篇」& 夏克里免费衣装 & 阿斯缇亚卡池",
+      "type": "banner",
+      "start": "2026-12-18",
+      "startDisplay": "进行中（版本活动合集）",
+      "end": "2026-12-30",
+      "endExactIso": "2026-12-30T18:59:00-08:00",
+      "endDisplay": "2026-12-30 18:59（服务器时间）",
+      "pstRef": "约剩 5 天，急！",
+      "rewards": [
+        "「伊利昂之围·中/下篇」剧情奖励",
+        "阿斯缇亚定向采购",
+        "「默誓长穹」7日签到",
+        "「闪耀♥一日店長！」免费夏克里衣装"
+      ],
+      "note": "多项高价值内容同时截止，务必预留时间拿满夏克里免费衣装与签到。"
+    },
+    {
+      "id": "nikke-ny-stream",
+      "gameId": "nikke",
+      "title": "2027 新年特别直播「New Year Messages from the Ark」",
+      "type": "stream",
+      "isMilestone": true,
+      "start": "2026-12-27",
+      "end": "2026-12-27",
+      "startDisplay": "2026-12-27 19:00（UTC+9）",
+      "endExactIso": "2026-12-27T19:00:00+09:00",
+      "endDisplay": "2026-12-27 19:00（UTC+9）",
+      "pstRef": "2026-12-27 02:00 PST（周日凌晨）",
+      "rewards": [
+        "2027 新年版本前瞻情报",
+        "直播兑换码与福利（留意时差）"
+      ],
+      "note": "单点直播里程碑，PST 时区在周日凌晨 2 点。"
+    },
+    {
+      "id": "nikke-xmas-story",
+      "gameId": "nikke",
+      "title": "圣诞剧情「A.C.P.U.! HO HO HOLD IT!」",
+      "type": "event",
+      "start": "2026-12-03",
+      "startDisplay": "2026-12-03",
+      "end": "2026-12-31",
+      "endExactIso": "2026-12-31T04:59:00+09:00",
+      "endDisplay": "2026-12-31 04:59（UTC+9）",
+      "pstRef": "2026-12-30 11:59 PST（约剩 5 天，急！）",
+      "rewards": [
+        "圣诞主题剧情关卡 & 商店兑换材料"
+      ],
+      "note": "注意 UTC+9 截止换算为 PST 12 月 30 日中午前。"
+    },
+    {
+      "id": "nikke-kiri-banner",
+      "gameId": "nikke",
+      "title": "「基里：眼花鲁道夫」限时招募",
+      "type": "banner",
+      "start": "2026-12-10",
+      "startDisplay": "2026-12-10",
+      "end": "2026-12-31",
+      "endExactIso": "2026-12-31T23:59:00+09:00",
+      "endDisplay": "2026-12-31 23:59（UTC+9）",
+      "pstRef": "2026-12-31 06:59 PST",
+      "rewards": [
+        "限时 UP 招募「基里：眼花鲁道夫」"
+      ],
+      "note": "卡池于跨年清晨（PST）关闭，决定抽取请提前规划。"
+    },
+    {
+      "id": "nikke-creator-vote",
+      "gameId": "nikke",
+      "title": "4周年全球创作者大赛投票",
+      "type": "login",
+      "start": "2026-12-23",
+      "startDisplay": "2026-12-23",
+      "end": "2027-01-03",
+      "endExactIso": "2027-01-03T23:59:00+09:00",
+      "endDisplay": "2027-01-03 23:59（UTC+9）",
+      "pstRef": "2027-01-03 06:59 PST",
+      "rewards": [
+        "每日 1 张招募券（上限 2 张）"
+      ],
+      "note": "顺手投两天票即可拿满奖励。"
+    },
+    {
+      "id": "bd2-35-wave2",
+      "gameId": "bd2",
+      "title": "3.5周年第二波活动（登录II/双倍火把/拼图/通行证）",
+      "type": "event",
+      "start": "2026-12-17",
+      "startDisplay": "进行中",
+      "end": "2026-12-31",
+      "endExactIso": "2026-12-31T08:00:00+08:00",
+      "endDisplay": "2026-12-31 维护前",
+      "pstRef": "约剩 6 天（维护时间留意公告）",
+      "rewards": [
+        "登录奖励 II",
+        "每日免费火把双倍",
+        "MY PICK! 拼图",
+        "拉德尔通行证"
+      ],
+      "note": "多项 3.5 周年福利集中于 12/31 维护前结算。"
+    },
+    {
+      "id": "bd2-rerun-olstein",
+      "gameId": "bd2",
+      "title": "复刻「青云道士奥尔施塔因」& 圣诞机器人(光)任务",
+      "type": "banner",
+      "start": "2026-12-24",
+      "startDisplay": "2026-12-24 08:00",
+      "end": "2026-12-31",
+      "endExactIso": "2026-12-31T08:00:00+08:00",
+      "endDisplay": "2026-12-31 维护前",
+      "pstRef": "约剩 6 天",
+      "rewards": [
+        "青云道士奥尔施塔因及专属装备复刻",
+        "圣诞机器人（光）活动任务"
+      ],
+      "note": "周期仅约 1 周，记得完成任务并领取奖励。"
+    },
+    {
+      "id": "bd2-xmas-banner",
+      "gameId": "bd2",
+      "title": "「禁忌圣诞斐杰 & 奇迹紫罗兰帕莱特」卡池",
+      "type": "banner",
+      "start": "2026-12-17",
+      "startDisplay": "进行中",
+      "end": "2027-01-14",
+      "endExactIso": "2027-01-14T08:00:00+08:00",
+      "endDisplay": "2027-01-14",
+      "pstRef": "时间较充裕",
+      "rewards": [
+        "禁忌圣诞斐杰 UP",
+        "奇迹紫罗兰帕莱特 UP"
+      ],
+      "note": "可持续至 1 月中旬。"
+    },
+    {
+      "id": "endfield-stream",
+      "gameId": "endfield",
+      "title": "周年庆典 & 2.0 版本前瞻特别节目直播",
+      "type": "stream",
+      "isMilestone": true,
+      "start": "2026-12-29",
+      "end": "2026-12-29",
+      "startDisplay": "2026-12-29 19:30（UTC+8）",
+      "endExactIso": "2026-12-29T19:30:00+08:00",
+      "endDisplay": "2026-12-29 19:30（UTC+8）",
+      "pstRef": "2026-12-29 03:30 PST（周二凌晨）",
+      "rewards": [
+        "周年庆典重磅福利揭晓",
+        "2.0 新版本实机演示与前瞻兑换码"
+      ],
+      "note": "单点直播里程碑，关注后续 2.0 版本更新维护日期。"
+    },
+    {
+      "id": "endfield-prezzies",
+      "gameId": "endfield",
+      "title": "「Endmin! Let's Sort the Prezzies!」趣味分拣活动",
+      "type": "event",
+      "isOngoing": true,
+      "start": "2026-12-23",
+      "startDisplay": "2026-12-23 12:00",
+      "end": "2027-01-18",
+      "endExactIso": null,
+      "endDisplay": "进行中（至下次版本更新维护前）",
+      "pstRef": "待 12/29 直播确认确切维护日",
+      "rewards": [
+        "圣诞趣味分拣限时奖励"
+      ],
+      "note": "具体截止时间随下次版本更新维护而定，甘特图右侧以虚线示意进行中状态。"
+    },
+    {
+      "id": "hsr-robin-rerun",
+      "gameId": "hsr",
+      "title": "上半复刻「知更鸟·晴歌」",
+      "type": "banner",
+      "start": "2026-12-23",
+      "startDisplay": "2026-12-23",
+      "end": "2027-01-13",
+      "endExactIso": "2027-01-13T11:59:00+08:00",
+      "endDisplay": "2027-01-13",
+      "pstRef": "约 19 天后截止",
+      "rewards": [
+        "复刻限定角色「知更鸟·晴歌」"
+      ],
+      "note": "4.8 上半期卡池。"
+    },
+    {
+      "id": "hsr-login-7d",
+      "gameId": "hsr",
+      "title": "7日签到（星轨专票×10 + 随宠伊埃斯）",
+      "type": "login",
+      "start": "2026-12-23",
+      "startDisplay": "2026-12-23",
+      "end": "2027-01-31",
+      "endExactIso": "2027-01-31T03:59:00+08:00",
+      "endDisplay": "2027-01-31 03:59（UTC+8）",
+      "pstRef": "2027-01-30 11:59 PST",
+      "rewards": [
+        "星轨专票 ×10",
+        "《绝区零》联动随宠「伊埃斯」"
+      ],
+      "note": "周期超长，只需累计登录 7 天。"
+    },
+    {
+      "id": "hsr-zzz-collab",
+      "gameId": "hsr",
+      "title": "「嗯呢」乐园交响！& 联动卡池（艾莲/耀嘉音）",
+      "type": "banner",
+      "start": "2026-12-23",
+      "startDisplay": "2026-12-23",
+      "end": "2027-02-01",
+      "endExactIso": "2027-02-01T03:59:00+08:00",
+      "endDisplay": "2027-02-01 03:59（UTC+8）",
+      "pstRef": "2027-01-31 11:59 PST",
+      "rewards": [
+        "《绝区零》联动主题活动「嗯呢」乐园交响！",
+        "联动限定角色卡池：艾莲 / 耀嘉音"
+      ],
+      "note": "4.8「来自胶卷的旅客」核心联动内容，持续整个版本。"
+    },
+    {
+      "id": "wuwa-anna-banner",
+      "gameId": "wuwa",
+      "title": "上半安娜卡池",
+      "type": "banner",
+      "start": "2026-12-22",
+      "startDisplay": "2026-12-22",
+      "end": "2027-01-14",
+      "endExactIso": "2027-01-14T23:59:00+08:00",
+      "endDisplay": "2027-01-14",
+      "pstRef": "约 20 天后截止",
+      "rewards": [
+        "4.0 上半限定 UP 角色「安娜」"
+      ],
+      "note": "「归于暮乡的旧痂」上半期卡池。"
+    },
+    {
+      "id": "wuwa-cyberpunk",
+      "gameId": "wuwa",
+      "title": "「新联邦·启幕邀约」& 边缘行者联动返场（露西/丽贝卡）",
+      "type": "event",
+      "start": "2026-12-22",
+      "startDisplay": "2026-12-22",
+      "end": "2027-02-01",
+      "endExactIso": "2027-02-01T23:59:00+08:00",
+      "endDisplay": "2027-02-01",
+      "pstRef": "周期充裕",
+      "rewards": [
+        "「新联邦·启幕邀约」300 星声",
+        "《赛博朋克：边缘行者》联动返场：露西 / 丽贝卡"
+      ],
+      "note": "跨版本长周期福利与联动返场卡池。"
+    },
+    {
+      "id": "azur-ur-event",
+      "gameId": "azur",
+      "title": "「To You, My Hero」大活动（UR 可怖）& Winter Wishes & 约克城宿舍",
+      "type": "event",
+      "start": "2026-12-18",
+      "startDisplay": "进行中",
+      "end": "2027-01-06",
+      "endExactIso": "2027-01-06T23:59:00-07:00",
+      "endDisplay": "2027-01-06 23:59（UTC-7）",
+      "pstRef": "2027-01-06 22:59 PST",
+      "rewards": [
+        "限定 UR 舰船「可怖」活动建造/获取",
+        "「Winter Wishes」自选 SR",
+        "约克城宿舍日记"
+      ],
+      "note": "大活动主体于 1/6 截止，建造与点数获取务必提前完成。"
+    },
+    {
+      "id": "azur-shop-ext",
+      "gameId": "azur",
+      "title": "活动商店兑换延展期",
+      "type": "shop",
+      "start": "2027-01-07",
+      "startDisplay": "2027-01-07",
+      "end": "2027-01-13",
+      "endExactIso": "2027-01-13T23:59:00-07:00",
+      "endDisplay": "2027-01-13",
+      "pstRef": "仅限兑换，无法再刷点数",
+      "rewards": [
+        "「To You, My Hero」活动商店物品兑换"
+      ],
+      "note": "大活动结束后的 7 天缓冲兑换期。"
+    }
+  ]
+}
